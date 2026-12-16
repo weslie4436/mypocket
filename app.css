@@ -156,15 +156,15 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 
 /* ================= 播放中（底部） ================= */
 .mini { position: absolute; left: 10px; right: 10px; bottom: calc(var(--sab) + 8px); height: var(--mini); z-index: 25; display: flex; align-items: center; gap: 4px;
-  background: rgba(6, 18, 24, .94); border: 1px solid var(--holo-line); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  background: var(--inv); color: var(--ink); border: 1px solid var(--inv); box-shadow: 0 0 14px rgba(159,231,255,.4); }
 .app[data-view="player"] .mini { display: none; }
 .mini-open { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 10px; padding-left: 8px; text-align: left; }
 .mini-cover { flex: none; width: 46px; height: 46px; background: rgba(120,210,255,.08) center/cover no-repeat; border: 1px solid var(--holo-line); }
 .mini-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .mini-text b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mini-text small { font-size: 12px; color: var(--holo-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-text small { font-size: 12px; color: rgba(8,22,26,.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mini-btn { flex: none; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; }
-.mini-prog { position: absolute; left: 0; bottom: -1px; height: 2px; background: var(--holo); width: 0; }
+.mini-prog { position: absolute; left: 0; bottom: -1px; height: 3px; background: var(--ink); width: 0; }
 
 /* 播放、暫停、上下首的圖形：純 CSS */
 .ico-play, .ico-pause, .ico-next, .ico-prev { display: block; position: relative; }
@@ -192,10 +192,9 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 .row .tx small { font-size: 13px; color: var(--holo-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row .du { flex: none; font-family: var(--mono); font-size: 12px; color: var(--holo-3); }
 .row .no { flex: none; width: 24px; font-family: var(--mono); font-size: 13px; color: var(--holo-3); text-align: right; }
-.row.cur { background: var(--inv); color: var(--ink); }
-.row.cur .tx small, .row.cur .du, .row.cur .no { color: rgba(8,22,26,.75); }
+/* 正在播的那首移到底下的播放條（反白、常駐），清單裡不重複出現 */
+#mbody .row.cur { display: none; }
 .row .lrc { font-size: 10px; color: var(--amber); border: 1px solid rgba(232,176,64,.6); padding: 0 3px; margin-left: 6px; vertical-align: 2px; }
-.row.cur .lrc { color: var(--ink); border-color: var(--ink); }
 .albums { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px 12px; }
 .album { text-align: left; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .album .cv { width: 100%; aspect-ratio: 1; background: rgba(120,210,255,.06) center/cover no-repeat; border: 1px solid var(--holo-line); display: flex; align-items: center; justify-content: center; color: var(--holo-3); font-size: 13px; }
