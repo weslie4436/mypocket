@@ -1,10 +1,10 @@
 // 音樂：清單（歌曲／專輯／歌手）與播放頁。播放本身在 player.js，離開這頁歌也不停。
-import { sfx } from './sfx.js?v=2612162114';
-import { $, esc, fmtTime, toast, go } from './ui.js?v=2612162114';
-import { vault } from './vault.js?v=2612162114';
-import { player } from './player.js?v=2612162114';
-import { library } from './library.js?v=2612162114';
-import { parseLrc, rowAt } from './lyrics.js?v=2612162114';
+import { sfx } from './sfx.js?v=2612162116';
+import { $, esc, fmtTime, toast, go } from './ui.js?v=2612162116';
+import { vault } from './vault.js?v=2612162116';
+import { player } from './player.js?v=2612162116';
+import { library } from './library.js?v=2612162116';
+import { parseLrc, rowAt } from './lyrics.js?v=2612162116';
 
 const ui = { tab: 'songs', group: null, q: '', scroll: {} }; // 留在記憶體：回到音樂頁還在原地
 const coll = new Intl.Collator('zh-Hant-TW');
@@ -144,6 +144,7 @@ const REPEAT_LABEL = { all: '全部循環', one: '單曲循環', off: '不循環
 const svg = (body) => `<svg class="pico" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
 const SHUFFLE_ICON = svg('<path d="M3 7h3.5c5 0 6 10 11 10H20M3 17h3.5c5 0 6-10 11-10H20M17 4l3 3-3 3M17 14l3 3-3 3"/>');
 const LOOP = '<path d="M4 12V10a3 3 0 0 1 3-3h13M17 4l3 3-3 3M20 12v2a3 3 0 0 1-3 3H4M7 20l-3-3 3-3"/>';
+const GBA_ICON = svg('<rect x="2" y="6" width="20" height="12" rx="4"/><rect x="8.5" y="9" width="7" height="6"/><path d="M4.5 12h2M5.5 11v2M18 13h.01M19.5 11h.01"/>');
 // 不循環＝同一個圖、不反白；單曲循環＝中間加 1
 const REPEAT_ICON = { all: svg(LOOP), one: svg(`${LOOP}<path d="M11 10.5l1.5-1v5"/>`), off: svg(LOOP) };
 
@@ -161,6 +162,7 @@ export function mountPlayer(el) {
       <button class="pb big" id="bplay" data-pk-default type="button" aria-label="播放"></button>
       <button class="pb" id="bnext" type="button" aria-label="下一首"><i class="ico-next"></i></button>
       <button class="pb" id="brep" type="button" aria-label="循環"></button>
+      <button class="pb" id="bpad" type="button" aria-label="開關控制器">${GBA_ICON}</button>
     </div></div>`;
   const q = (id) => el.querySelector(`#${id}`);
   const seek = q('pseek');
@@ -244,6 +246,7 @@ export function mountPlayer(el) {
   q('bprev').onclick = () => { sfx.move(); player.prev(); };
   q('bnext').onclick = () => { sfx.move(); player.next(); };
   q('bshuf').onclick = () => { sfx.select(); player.setShuffle(!player.shuffle); toast(player.shuffle ? '隨機播放' : '照順序播放'); };
+  q('bpad').onclick = () => { sfx.select(); document.dispatchEvent(new Event('pk-pad-toggle')); };
   q('brep').onclick = () => { sfx.select(); player.cycleRepeat(); toast(REPEAT_LABEL[player.repeat]); };
   const onKey = (e) => {
     if (e.target.closest('input[type=search], textarea')) return;

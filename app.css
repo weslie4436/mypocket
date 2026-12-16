@@ -234,10 +234,11 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 .range::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6.5px; background: var(--inv); border: 0; }
 .range::-moz-range-thumb { width: 16px; height: 16px; background: var(--inv); border: 0; border-radius: 0; }
 .pl-time { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 12px; color: var(--holo-2); }
-.pl-btns { flex: none; width: 100%; max-width: 420px; margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr 1.3fr 1fr 1fr; gap: 8px; align-items: center; }
+.pl-btns { flex: none; width: 100%; max-width: 420px; margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr 1.3fr 1fr 1fr 1fr; gap: 6px; align-items: center; }
 .pb { height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 1px solid var(--holo-line); color: var(--holo); }
 .pb.big { height: 72px; background: var(--inv); color: var(--ink); border-color: var(--inv); }
 .pico { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pk-on #bpad { background: var(--inv); color: var(--ink); border-color: var(--inv); }
 .pb.on { background: var(--inv); color: var(--ink); border-color: var(--inv); }
 .pb:active { filter: brightness(1.3); }
 
