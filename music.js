@@ -1,11 +1,11 @@
 // 音樂：清單（歌曲／專輯／歌手）與播放頁。播放本身在 player.js，離開這頁歌也不停。
-import { sfx } from './sfx.js?v=2612162325';
-import { $, esc, fmtTime, toast, go } from './ui.js?v=2612162325';
-import { vault } from './vault.js?v=2612162325';
-import { player } from './player.js?v=2612162325';
-import { library } from './library.js?v=2612162325';
-import { parseLrc, rowAt } from './lyrics.js?v=2612162325';
-import { mountFx } from './fx.js?v=2612162325';
+import { sfx } from './sfx.js?v=2612162341';
+import { $, esc, fmtTime, toast, go } from './ui.js?v=2612162341';
+import { vault } from './vault.js?v=2612162341';
+import { player } from './player.js?v=2612162341';
+import { library } from './library.js?v=2612162341';
+import { parseLrc, rowAt } from './lyrics.js?v=2612162341';
+import { mountFx } from './fx.js?v=2612162341';
 
 const ui = { tab: 'songs', group: null, q: '', scroll: {} }; // 留在記憶體：回到音樂頁還在原地
 const coll = new Intl.Collator('zh-Hant-TW');
@@ -145,7 +145,8 @@ const REPEAT_LABEL = { all: '全部循環', one: '單曲循環', off: '不循環
 const svg = (body) => `<svg class="pico" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
 const SHUFFLE_ICON = svg('<path d="M3 7h3.5c5 0 6 10 11 10H20M3 17h3.5c5 0 6-10 11-10H20M17 4l3 3-3 3M17 14l3 3-3 3"/>');
 const LOOP = '<path d="M4 12V10a3 3 0 0 1 3-3h13M17 4l3 3-3 3M20 12v2a3 3 0 0 1-3 3H4M7 20l-3-3 3-3"/>';
-const GBA_ICON = svg('<rect x="2" y="6" width="20" height="12" rx="4"/><rect x="8.5" y="9" width="7" height="6"/><path d="M4.5 12h2M5.5 11v2M18 13h.01M19.5 11h.01"/>');
+// 畫面大小：四支斜箭頭往角落撐開（i-out）／往中間縮回（i-in），哪個顯示由 app.css 照控制器有沒有開決定
+const SIZE_ICON = svg('<path class="i-out" d="M9 9L4 4M4 9V4h5M15 9l5-5M15 4h5v5M9 15l-5 5M4 15v5h5M15 15l5 5M20 15v5h-5"/><path class="i-in" d="M4 4l5 5M9 4v5H4M20 4l-5 5M15 4v5h5M4 20l5-5M4 15h5v5M20 20l-5-5M20 15h-5v5"/>');
 // 不循環＝同一個圖、不反白；單曲循環＝中間加 1
 const REPEAT_ICON = { all: svg(LOOP), one: svg(`${LOOP}<path d="M11 10.5l1.5-1v5"/>`), off: svg(LOOP) };
 
@@ -163,7 +164,7 @@ export function mountPlayer(el) {
       <button class="pb big" id="bplay" data-pk-default type="button" aria-label="播放"></button>
       <button class="pb" id="bnext" type="button" aria-label="下一首"><i class="ico-next"></i></button>
       <button class="pb" id="brep" type="button" aria-label="循環"></button>
-      <button class="pb" id="bpad" type="button" aria-label="開關控制器">${GBA_ICON}</button>
+      <button class="pb" id="bpad" type="button" aria-label="畫面放大／縮回">${SIZE_ICON}</button>
     </div></div>`;
   const q = (id) => el.querySelector(`#${id}`);
   const seek = q('pseek');

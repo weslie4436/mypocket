@@ -238,7 +238,9 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 .pb { --s: min(56px, 13cqw); flex: none; width: var(--s); height: var(--s); padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 1px solid var(--holo-line); color: var(--holo); }
 .pb.big { --s: min(70px, 16cqw); background: var(--inv); color: var(--ink); border-color: var(--inv); }
 .pico { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.pk-on #bpad { background: var(--inv); color: var(--ink); border-color: var(--inv); }
+/* 畫面大小鈕：控制器在＝箭頭往外撐開，收起了＝往內縮 */
+#bpad .i-in, html:not(.pk-on) #bpad .i-out { display: none; }
+html:not(.pk-on) #bpad .i-in { display: block; }
 .pb.on { background: var(--inv); color: var(--ink); border-color: var(--inv); }
 .pb:active { filter: brightness(1.3); }
 
@@ -471,8 +473,15 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 .pk-stage { position: fixed; inset: 0; z-index: 4; display: flex; justify-content: center; background: var(--bg);
   padding: calc(var(--sat) + 6px) 8px calc(var(--sab) + 8px); }
 .pk-on .app { --sat: 0px; --sab: 0px; }
-/* 按鍵游標：琥珀框＋內側墨色隔線，疊在反白按鈕和深色底上都看得到 */
-.pk-focus { outline: 3px solid var(--amber) !important; outline-offset: -3px; box-shadow: inset 0 0 0 5px var(--ink), 0 0 14px rgba(232,176,64,.75); }
+/* 按鍵游標：青色框＋內側墨色隔線，疊在反白按鈕和深色底上都看得到 */
+.pk-focus { outline: 3px solid var(--holo) !important; outline-offset: -3px; box-shadow: inset 0 0 0 5px var(--ink), 0 0 14px rgba(159,231,255,.8); }
+/* 控制器收起時，下緣讓出一條給叫回來的箭頭。閱讀、看影片是滿版：箭頭只跟著工具列一起出現 */
+.pk-handle-on .app:not([data-view="read"]):not([data-view="watch"]) { --sab: calc(max(env(safe-area-inset-bottom, 0px), 8px) + 30px); }
+/* 箭頭後面墊一段漸層，捲動的清單不會從箭頭底下透出來 */
+.pk-handle-on .app:not([data-view="read"]):not([data-view="watch"]) .view::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--sab) + 12px); background: linear-gradient(transparent, var(--bg) 40%); pointer-events: none; z-index: 20; }
+.pk-handle-on .rd-panel, .pk-handle-on .vp-bot { padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), 8px) + 42px); }
+html:has(.app[data-view="read"]):not(:has(.rd-panel:not([hidden]))) .pk-handle.up,
+html:has(.app[data-view="watch"]):not(:has(.vp-ui.on)) .pk-handle.up { display: none; }
 /* 掌機螢幕比較矮：底部播放中變窄、首頁投影台縮小、進入鈕和滑動提示收起來（A 就是進入） */
 /* 播放中那條收起來（START 播放／暫停，MENU 裡有「播放中」）；搜尋框收起來（按鍵打不了字，要找就收起控制器） */
 .pk-on .app { --mini: 0px; }

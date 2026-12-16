@@ -1,14 +1,15 @@
 // 口袋整個放進掌機：機身（pocket_shell.js，跟 GBA 頁同一台）圍著口袋，全部用按鍵操作。
+//   收起／叫回來：機身上 L、R 中間的下箭頭／畫面下緣中間的上箭頭
 //   十字鍵：有自己按鍵操作的頁（首頁、書架、遊戲、閱讀、影片播放）照它的；其他頁用一個「游標」在按鈕之間移動
 //   A＝確定　B＝返回　L／R＝翻頁　START＝音樂播放／暫停　SELECT＝收起控制器　MENU＝選單（收起、回首頁）
 // 要看比較大畫面的頁（閱讀、看影片、基地）預設收起控制器，改用觸控；每一頁收不收記在這台。
-import { createPad, deviceHTML } from './pocket_shell.js?v=2612162325';
+import { createPad, deviceHTML } from './pocket_shell.js?v=2612162341';
 
 const OWN_KEYS = new Set(['home', 'games', 'books', 'read', 'watch']); // 這些頁自己聽方向鍵
 const TOUCH_FIRST = new Set(['read', 'watch', 'base']); // 預設收起控制器
 const KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
 const FOCUSABLE = 'button:not([disabled]), a[href], [data-pk-focus]';
-const GAMEPAD_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M7.5 10.5v4M5.5 12.5h4"/><circle cx="15.5" cy="11.5" r="1" fill="currentColor"/><circle cx="18" cy="13.5" r="1" fill="currentColor"/></svg>';
+const chevron = (d) => `<svg viewBox="0 0 40 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 
 export function mountPocketPad({ app, view, go, sfx, toast, togglePlay, nowPlaying }) {
   const $ = (id) => document.getElementById(id);
@@ -22,13 +23,19 @@ export function mountPocketPad({ app, view, go, sfx, toast, togglePlay, nowPlayi
   hm.id = 'hm';
   hm.hidden = true;
   app.appendChild(hm);
-  const fab = document.createElement('button');
-  fab.className = 'pk-fab';
-  fab.type = 'button';
-  fab.setAttribute('aria-label', '叫出控制器');
-  fab.innerHTML = GAMEPAD_ICON;
-  fab.hidden = true;
-  document.body.appendChild(fab);
+  const handle = (cls, label, d, parent, before) => {
+    const b = document.createElement('button');
+    b.className = `pk-handle ${cls}`;
+    b.type = 'button';
+    b.setAttribute('aria-label', label);
+    b.innerHTML = chevron(d);
+    parent.insertBefore(b, before);
+    return b;
+  };
+  const shoulders = stage.querySelector('.shoulders');
+  const fold = handle('down', '收起控制器', 'M6 4l14 8 14-8', shoulders, shoulders.lastElementChild); // L、R 中間
+  const unfold = handle('up', '叫出控制器', 'M6 12l14-8 14 8', document.body, null); // 畫面下緣中間
+  unfold.hidden = true;
 
   // ---------------------------------------------- 這一頁要不要擺控制器
   const group = (v) => (v === 'player' ? 'music' : v);
@@ -40,10 +47,12 @@ export function mountPocketPad({ app, view, go, sfx, toast, togglePlay, nowPlayi
     const on = want && pad.fits();
     document.documentElement.classList.toggle('pk-on', on);
     pad.setShown(on);
-    fab.hidden = on || !pad.fits() || view() === 'player'; // 橫拿太矮擺不下：只用觸控；播放頁按鈕列自己有開關
+    unfold.hidden = on || !pad.fits(); // 橫拿太矮擺不下：只用觸控
+    document.documentElement.classList.toggle('pk-handle-on', !unfold.hidden);
     if (!on) clearFocus();
   }
-  fab.onclick = () => { sfx.select(); setWanted(true); };
+  unfold.onclick = () => { sfx.select(); setWanted(true); };
+  fold.addEventListener('pointerup', () => { sfx.back(); setWanted(false); }); // 機身擋掉 touchend（防誤觸），收不到 click
   document.addEventListener('pk-pad-toggle', () => { if (pad.fits()) setWanted(!wanted(view())); else toast('這個方向放不下控制器'); });
 
   // ---------------------------------------------- 游標：在按鈕之間移動（沒有自己按鍵操作的頁、對話框）
@@ -132,7 +141,7 @@ export function mountPocketPad({ app, view, go, sfx, toast, togglePlay, nowPlayi
     screen: app, stage, menuHost: hm,
     actions: {
       down(n) {
-        if (n === 'select') { sfx.back(); setWanted(false); toast('控制器收起來了，右下角的鈕叫回來'); return false; }
+        if (n === 'select') { sfx.back(); setWanted(false); toast('控制器收起來了，下面的箭頭叫回來'); return false; }
         if (n === 'start') { if (nowPlaying()) { sfx.move(); togglePlay(); } else toast('還沒有播放中的歌'); return false; }
         if (!['up', 'down', 'left', 'right', 'a', 'b', 'l', 'r'].includes(n)) return false; // 存檔、快轉這類是遊戲用的
         act(n);

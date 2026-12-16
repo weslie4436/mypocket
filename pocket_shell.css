@@ -1,4 +1,4 @@
-/* 口袋的機身（GBA 頁和整個口袋共用）：RG35XX SP 掌機預覽版那台、蓋在螢幕上的選單、叫回控制器的小鈕。
+/* 口袋的機身（GBA 頁和整個口袋共用）：RG35XX SP 掌機預覽版那台、蓋在螢幕上的選單、收起／叫回控制器的箭頭。
    版面怎麼擺（頂列、捲動）由各頁自己決定，這裡只管機身本身。 */
 .device { --body: #1b2024; --edge: #2a3137; --key: #2f363c; --keyhi: #3c454c; --kink: #d9e4ea; --dim: #8a9aa4; --kholo: #7fd8ff;
   background: var(--body); border: 1px solid var(--edge); border-radius: 18px 18px 30px 30px; padding: 12px 12px 18px;
@@ -45,9 +45,14 @@
 .hm-foot { display: flex; justify-content: space-between; gap: 1em; font-size: .66em; color: rgba(159,231,255,.66); border-top: 1px solid rgba(159,231,255,.26); padding-top: .25em; }
 .hm-foot i { font-style: normal; color: rgba(159,231,255,.45); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* 控制器收起來時，叫回來的小鈕 */
-.pk-fab { position: fixed; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); z-index: 80; width: 44px; height: 44px; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center; background: rgba(8,22,28,.78); border: 1px solid rgba(159,231,255,.4); color: #9fe7ff;
-  cursor: pointer; opacity: .7; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.pk-fab:active { opacity: 1; }
-.pk-fab svg { width: 24px; height: 24px; }
+/* 收起／叫回控制器的箭頭（全息風） */
+.pk-handle { width: 92px; height: 30px; padding: 0; display: flex; align-items: center; justify-content: center; color: #9fe7ff; cursor: pointer;
+  background: linear-gradient(rgba(159,231,255,.14), rgba(159,231,255,.04)); border: 1px solid rgba(159,231,255,.34); border-radius: 4px;
+  touch-action: manipulation; }
+.pk-handle svg { width: 40px; height: 16px; filter: drop-shadow(0 0 4px rgba(159,231,255,.8)); }
+.pk-handle:active { background: rgba(159,231,255,.28); }
+.pk-handle.down { align-self: center; height: 34px; }
+/* 叫回來那顆放在畫面下緣中間，但墊高到 iOS 底部手勢區上面 */
+.pk-handle.up { position: fixed; left: calc(50% - 46px); bottom: calc(max(env(safe-area-inset-bottom, 0px), 8px) + 2px); z-index: 80;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.pk-handle[hidden] { display: none; }
