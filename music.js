@@ -1,11 +1,11 @@
 // 音樂：清單（歌曲／專輯／歌手）與播放頁。播放本身在 player.js，離開這頁歌也不停。
-import { sfx } from './sfx.js?v=2612162341';
-import { $, esc, fmtTime, toast, go } from './ui.js?v=2612162341';
-import { vault } from './vault.js?v=2612162341';
-import { player } from './player.js?v=2612162341';
-import { library } from './library.js?v=2612162341';
-import { parseLrc, rowAt } from './lyrics.js?v=2612162341';
-import { mountFx } from './fx.js?v=2612162341';
+import { sfx } from './sfx.js?v=2612162354';
+import { $, esc, fmtTime, toast, go } from './ui.js?v=2612162354';
+import { vault } from './vault.js?v=2612162354';
+import { player } from './player.js?v=2612162354';
+import { library } from './library.js?v=2612162354';
+import { parseLrc, rowAt } from './lyrics.js?v=2612162354';
+import { mountFx } from './fx.js?v=2612162354';
 
 const ui = { tab: 'songs', group: null, q: '', scroll: {} }; // 留在記憶體：回到音樂頁還在原地
 const coll = new Intl.Collator('zh-Hant-TW');
@@ -156,7 +156,7 @@ export function mountPlayer(el) {
     <div class="pl-cover" id="pcv"></div>
     <div class="pl-meta"><h2 id="ptitle"></h2><p id="partist"></p></div>
     <div class="lyr" id="plyr"></div>
-    <div class="pl-prog"><input class="range" id="pseek" type="range" min="0" max="1000" value="0" step="1" aria-label="進度">
+    <div class="pl-prog"><div class="seek"><input class="range" id="pseek" type="range" min="0" max="1000" value="0" step="1" aria-label="進度"><span class="disc-rail" aria-hidden="true"><i class="disc"></i></span></div>
       <div class="pl-time"><span id="pcur">0:00</span><span id="pdur">0:00</span></div></div>
     <div class="pl-btns">
       <button class="pb" id="bshuf" type="button" aria-label="隨機">${SHUFFLE_ICON}</button>
@@ -168,6 +168,7 @@ export function mountPlayer(el) {
     </div></div>`;
   const q = (id) => el.querySelector(`#${id}`);
   const seek = q('pseek');
+  const setProg = (pct) => seek.parentElement.style.setProperty('--p', `${pct}%`); // 進度條和上面那張唱片一起吃
   let lyr = null; // {timed, rows}
   let lastRow = -2;
   let dragging = false;
@@ -229,7 +230,7 @@ export function mountPlayer(el) {
     if (!dragging) {
       const v = d ? Math.round((a.currentTime / d) * 1000) : 0;
       seek.value = v;
-      seek.style.setProperty('--p', `${v / 10}%`);
+      setProg(v / 10);
       q('pcur').textContent = fmtTime(a.currentTime);
     }
     q('pdur').textContent = fmtTime(d);
@@ -238,7 +239,7 @@ export function mountPlayer(el) {
   seek.addEventListener('input', () => {
     dragging = true;
     const d = player.audio.duration || player.current?.duration || 0;
-    seek.style.setProperty('--p', `${seek.value / 10}%`);
+    setProg(seek.value / 10);
     q('pcur').textContent = fmtTime((seek.value / 1000) * d);
   });
   seek.addEventListener('change', () => {

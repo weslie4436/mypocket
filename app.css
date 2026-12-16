@@ -233,6 +233,20 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 .range::-moz-range-progress { height: 3px; background: var(--holo); }
 .range::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6.5px; background: var(--inv); border: 0; }
 .range::-moz-range-thumb { width: 16px; height: 16px; background: var(--inv); border: 0; border-radius: 0; }
+/* 進度點＝一張黑膠：真正的滑塊透明（還是由它接手指），唱片疊在同一個位置，播放中才轉 */
+.seek { position: relative; }
+.seek .range { display: block; }
+.seek .range::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -10.5px; background: transparent; }
+.seek .range::-moz-range-thumb { width: 24px; height: 24px; background: transparent; }
+.disc-rail { position: absolute; left: 0; right: 24px; top: 50%; height: 0; pointer-events: none; }
+.disc { position: absolute; left: var(--p, 0%); top: -12px; width: 24px; height: 24px; border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--ink) 0 1.5px, var(--inv) 2px 5px, transparent 5.5px),
+    conic-gradient(transparent 0 30deg, rgba(198,238,243,.6) 55deg, transparent 80deg 210deg, rgba(198,238,243,.6) 235deg, transparent 260deg),
+    repeating-radial-gradient(circle, #06131a 0 1.5px, #17333d 2px 2.5px);
+  border: 1.5px solid var(--holo); box-shadow: 0 0 8px rgba(159,231,255,.7);
+  animation: spin 1.8s linear infinite; animation-play-state: paused; }
+.playing .disc { animation-play-state: running; }
 .pl-time { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 12px; color: var(--holo-2); }
 .pl-btns { flex: none; width: 100%; max-width: 420px; margin-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
 .pb { --s: min(56px, 13cqw); flex: none; width: var(--s); height: var(--s); padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 1px solid var(--holo-line); color: var(--holo); }
@@ -524,6 +538,9 @@ html:has(.app[data-view="watch"]):not(:has(.vp-ui.on)) .pk-handle.up { display: 
   .pk-on .pl-meta p { display: none; }
   .pk-on .pl-prog { margin-top: 0; }
   .pk-on .range { height: 16px; }
+  .pk-on .seek .range::-webkit-slider-thumb { width: 18px; height: 18px; margin-top: -7.5px; }
+  .pk-on .disc-rail { right: 18px; }
+  .pk-on .disc { width: 18px; height: 18px; top: -9px; }
   .pk-on .pl-time { font-size: 10px; line-height: 1.1; }
   .pk-on .pb { --s: 34px; }
   .pk-on .pb.big { --s: 40px; }

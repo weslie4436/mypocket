@@ -6,11 +6,11 @@
 // 圖頁書（漫畫）：右翻書點左邊／往右滑＝下一頁（和 FamiBook 一樣），新頁從翻的方向滑進來。
 //   整頁：整頁縮進螢幕。半頁：填滿螢幕，分兩段看（直拿時是左右兩半、右翻書右半先；橫拿時上下兩半）。
 // 點中間叫出控制列：書架、目錄（文字書）、字級／顯示方式、跳頁。
-import { sfx } from './sfx.js?v=2612162341';
-import { esc, toast, go, hashParams, wait } from './ui.js?v=2612162341';
-import { vault } from './vault.js?v=2612162341';
-import { library } from './library.js?v=2612162341';
-import { progress } from './progress.js?v=2612162341';
+import { sfx } from './sfx.js?v=2612162354';
+import { esc, toast, go, hashParams, wait } from './ui.js?v=2612162354';
+import { vault } from './vault.js?v=2612162354';
+import { library } from './library.js?v=2612162354';
+import { progress } from './progress.js?v=2612162354';
 
 const SIZES = [17, 19, 22];
 const SIZE_NAMES = ['小', '中', '大'];

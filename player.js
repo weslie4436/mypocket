@@ -4,7 +4,7 @@
 //   所以播放順序、每首的網址、媒體票都事先備好；票剩不到 1 小時就在背景先換。
 // - 不用 Web Audio 播音樂；Media Session 給鎖定畫面與控制中心按鈕。
 // 播放規則（F:\RG35XXSP\cairn\media.md）：隨機＝打亂一次；循環三段（全部→單曲→不循環）；播超過 3 秒按上一首回到開頭。
-import { vault } from './vault.js?v=2612162341';
+import { vault } from './vault.js?v=2612162354';
 
 const STORE = 'mypocket.player';
 const REPEATS = ['all', 'one', 'off'];
@@ -32,9 +32,10 @@ export const player = {
   retries: 0,
   wantPlay: false, // 使用者想不想讓它播（出錯重接時用）
   updated: 0,
+  frozen: false, // 瀏覽器說在播、聲音其實停著（來電、別的 App 搶走聲音）
 
   get current() { return this.tracks.get(this.queue[this.idx]) || null; },
-  get playing() { return !audio.paused && !audio.ended; },
+  get playing() { return !audio.paused && !audio.ended && !this.frozen; },
 
   on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   emit(what) { listeners.forEach((fn) => { try { fn(what); } catch (e) { console.error(e); } }); },
@@ -87,6 +88,7 @@ export const player = {
   toggle() {
     if (!this.current) return;
     if (!audio.src || audio.error) { this.load(true); return; }
+    if (this.frozen) { this.frozen = false; audio.pause(); } // 卡住的要先停再播才會重新出聲
     if (audio.paused) {
       this.wantPlay = true;
       const p = audio.play();
@@ -246,13 +248,32 @@ audio.addEventListener('error', async () => {
 if (navigator.mediaSession) {
   const ms = navigator.mediaSession;
   const set = (a, fn) => { try { ms.setActionHandler(a, fn); } catch { /* 不支援 */ } };
-  set('play', () => player.toggle());
+  set('play', () => { if (!player.playing) player.toggle(); });
   set('pause', () => { player.wantPlay = false; audio.pause(); });
   set('previoustrack', () => player.prev());
   set('nexttrack', () => player.next());
   set('seekto', (d) => { if (d.seekTime != null) player.seek(d.seekTime); });
   // 不設 seekbackward/seekforward：iOS 會把上一首／下一首換成快退快進
 }
+
+// ---------- 按鈕要跟實際狀態一致 ----------
+// iOS 被打斷時不一定送 pause 事件：每秒看播放位置有沒有在走（緩衝中、拉進度條不算），回到畫面時再對一次
+let lastPos = 0;
+let movedAt = Date.now();
+let shownPlaying = false;
+listeners.add((what) => { if (what === 'state') shownPlaying = player.playing; });
+function syncState() {
+  const pos = audio.currentTime;
+  if (audio.paused || audio.seeking || audio.readyState < 3 || pos !== lastPos) movedAt = Date.now();
+  lastPos = pos;
+  player.frozen = Date.now() - movedAt > 1800;
+  if (player.playing === shownPlaying) return;
+  player.emit('state');
+  if (navigator.mediaSession) navigator.mediaSession.playbackState = shownPlaying ? 'playing' : 'paused';
+}
+setInterval(syncState, 600);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { syncState(); player.emit('state'); } });
+window.addEventListener('pageshow', () => { syncState(); player.emit('state'); });
 
 // 播放中每 20 分鐘看一下票，剩不到 3 小時就換（背景也會跑，只是比較慢）
 setInterval(() => { if (player.playing || document.visibilityState === 'visible') vault.ensureTicket(3 * 3600e3).catch(() => {}); }, 20 * 60e3);
