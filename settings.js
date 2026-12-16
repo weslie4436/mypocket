@@ -1,8 +1,8 @@
 // 設定：連線、鑰匙、音效、加到主畫面的做法、測試工具、授權。
-import { sfx } from './sfx.js?v=2612161617';
-import { esc, toast } from './ui.js?v=2612161617';
-import { vault } from './vault.js?v=2612161617';
-import { library } from './library.js?v=2612161617';
+import { sfx } from './sfx.js?v=2612161659';
+import { esc, toast } from './ui.js?v=2612161659';
+import { vault } from './vault.js?v=2612161659';
+import { library } from './library.js?v=2612161659';
 
 const VERSION = '2026.12.16';
 const mask = (k) => (k ? `${k.slice(0, 4)}••••（已記在這台）` : '還沒有');
@@ -20,6 +20,8 @@ export function mount(el) {
       <div class="kv"><span>位址</span><span class="mono">${esc(host)}</span></div>
       <div class="kv"><span>曲庫</span><span>${library.music ? `${library.music.tracks.length} 首` : '—'}</span></div>
       <div class="kv"><span>遊戲庫</span><span>${library.games ? `${library.games.games.length} 款` : '—'}</span></div>
+      <div class="kv"><span>書庫</span><span>${library.books ? `${library.books.books.length} 本` : '—'}</span></div>
+      <div class="kv"><span>影片</span><span>${library.videos ? `${library.videos.videos.filter((v) => v.ready).length} 部` : '—'}</span></div>
       <div class="kv"><span>這次開啟方式</span><span>${standalone ? '主畫面網頁 App' : '瀏覽器分頁'}</span></div>
       <div class="row2"><button class="btn small" id="relink" type="button">重新連線</button></div>
       <p class="dim" style="margin-top:8px">家裡的電腦關機或睡眠時連不到。位址會自己更新，不用管。</p>
@@ -50,11 +52,11 @@ export function mount(el) {
       <div class="kv"><span>版本</span><span class="mono">${VERSION}</span></div>
       <p class="dim">歌、遊戲、封面都放在家裡，這個網頁只是門面。GBA 模擬器：EmulatorJS（GPL-3.0）＋ mGBA（MPL-2.0），授權檔在 <a href="ejs/README.md">ejs/</a>。</p>
     </section>`;
-    box.querySelector('#relink').onclick = async () => { sfx.select(); await vault.refreshOrigin(); const ok = await vault.ping(); toast(ok ? '家裡在線' : '連不到家裡', !ok); if (ok) { library.load('music'); library.load('games'); } render(); };
+    box.querySelector('#relink').onclick = async () => { sfx.select(); await vault.refreshOrigin(); const ok = await vault.ping(); toast(ok ? '家裡在線' : '連不到家裡', !ok); if (ok) { ['music', 'games', 'books', 'videos'].forEach((k) => library.load(k)); } render(); };
     box.querySelector('#ksave').onclick = () => {
       const k = box.querySelector('#kin').value.trim();
       if (k.length < 16) { toast('鑰匙看起來不對', true); return; }
-      vault.setKey(k); sfx.done?.(); toast('已換上新鑰匙'); library.load('music'); library.load('games'); render();
+      vault.setKey(k); sfx.done?.(); toast('已換上新鑰匙'); ['music', 'games', 'books', 'videos'].forEach((k) => library.load(k)); render();
     };
     box.querySelector('#kclear').onclick = () => { vault.setKey(''); toast('已清掉這台的鑰匙'); render(); };
     box.querySelector('#snd').onclick = () => { sfx.setEnabled(!sfx.enabled); render(); };

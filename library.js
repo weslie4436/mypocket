@@ -1,5 +1,5 @@
-// 曲庫與遊戲庫：先用這台裝置上的快取馬上畫出來，再向家裡要新的（version 沒變就不動）。
-import { vault } from './vault.js?v=2612161617';
+// 曲庫、遊戲庫、書庫、片庫：先用這台裝置上的快取馬上畫出來，再向家裡要新的（version 沒變就不動）。
+import { vault } from './vault.js?v=2612161659';
 
 const listeners = new Set();
 function cached(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } }
@@ -8,8 +8,10 @@ function store(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } c
 export const library = {
   music: cached('mypocket.music'), // {version, tracks}
   games: cached('mypocket.games'), // {version, games}
-  loading: { music: false, games: false },
-  error: { music: '', games: '' },
+  books: cached('mypocket.books'), // {version, books}
+  videos: cached('mypocket.videos'), // {version, videos}
+  loading: { music: false, games: false, books: false, videos: false },
+  error: { music: '', games: '', books: '', videos: '' },
 
   on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   emit(kind) { listeners.forEach((fn) => { try { fn(kind); } catch (e) { console.error(e); } }); },
@@ -18,7 +20,7 @@ export const library = {
     if (!vault.key || this.loading[kind]) return;
     this.loading[kind] = true;
     try {
-      const d = await vault.api(kind === 'music' ? '/api/music/index' : '/api/games/index');
+      const d = await vault.api(`/api/${kind}/index`);
       const old = this[kind];
       this.error[kind] = '';
       // 遊戲的存檔時間每次都可能變，所以遊戲每次都更新；音樂看 version

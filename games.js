@@ -1,9 +1,9 @@
 // GBA 封面帶：手指左右滑（唱片式排法），中間那張放大；點中間那張或「開始」走啟動儀式，進 play.html。
-import { sfx } from './sfx.js?v=2612161617';
-import { esc, ask, wait, toast } from './ui.js?v=2612161617';
-import { vault } from './vault.js?v=2612161617';
-import { player } from './player.js?v=2612161617';
-import { library } from './library.js?v=2612161617';
+import { sfx } from './sfx.js?v=2612161659';
+import { esc, ask, wait, toast } from './ui.js?v=2612161659';
+import { vault } from './vault.js?v=2612161659';
+import { player } from './player.js?v=2612161659';
+import { library } from './library.js?v=2612161659';
 
 const RECENT = 'mypocket.recentGames';
 const FILTERS = [['all', '全部'], ['tw', '繁中'], ['save', '有存檔'], ['recent', '最近玩']];

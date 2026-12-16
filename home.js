@@ -1,18 +1,18 @@
 // 首頁：全息投影台（設計稿 v5 改成手機直向）。左右滑換項目、點投影物進入；鍵盤 ←→ Enter、手把左右＋A 也行。
-import { sfx } from './sfx.js?v=2612161617';
-import { esc, toast, go, wait } from './ui.js?v=2612161617';
-import { player } from './player.js?v=2612161617';
-import { library } from './library.js?v=2612161617';
-
-const FAMIBOOK = 'https://weslie4436.github.io/famibook/';
+import { sfx } from './sfx.js?v=2612161659';
+import { esc, toast, go, wait } from './ui.js?v=2612161659';
+import { player } from './player.js?v=2612161659';
+import { library } from './library.js?v=2612161659';
 
 export const ITEMS = [
   { id: 'gba', nm: 'GBA', code: 'GBA', art: 'gba-sp.png', dive: [50, 30],
     sub: () => { const g = library.games?.games; return g ? `${g.length} 款　繁中 ${g.filter((x) => x.tag === '繁中').length} 款` : '遊戲庫在家裡'; } },
   { id: 'music', nm: '音樂', code: 'MUSIC', art: 'music-a.png', dive: [50, 29],
     sub: () => { const t = player.current; if (t) return `${player.playing ? '播放中' : '暫停'}：${t.title}`; const n = library.music?.tracks?.length; return n ? `${n} 首` : '音樂庫在家裡'; } },
-  { id: 'books', nm: '電子書', code: 'BOOKS', art: 'books.png', dive: [50, 40], sub: () => '在 FamiBook 開啟', ext: true },
-  { id: 'video', nm: '影片', code: 'VIDEO', art: 'video.png', sub: () => '', soon: true },
+  { id: 'books', nm: '電子書', code: 'BOOKS', art: 'books.png', dive: [50, 40],
+    sub: () => { const b = library.books?.books; return b ? `${b.length} 本　來自 FamiBook` : '書庫在家裡'; } },
+  { id: 'videos', nm: '影片', code: 'VIDEO', art: 'video.png', dive: [50, 42],
+    sub: () => { const v = library.videos?.videos; if (!v) return '影片在家裡'; const r = v.filter((x) => x.ready).length; return r < v.length ? `${r} 部可看　${v.length - r} 部轉檔中` : `${v.length} 部`; } },
   { id: 'base', nm: '基地', code: 'BASE', art: 'base.png', dive: [50, 45], sub: () => '控制家裡的設備' },
   { id: 'settings', nm: '設定', code: 'SETTINGS', art: 'settings.png', dive: [50, 42], sub: () => '連線、鑰匙、音效' },
 ];
@@ -120,7 +120,6 @@ export function mount(el, { first }) {
       return;
     }
     sfx.select();
-    if (c.ext) { window.open(FAMIBOOK, '_blank', 'noopener'); return; }
     busy = true;
     obj.classList.add('glitch'); await wait(70); obj.classList.remove('glitch');
     ['hl', 'hr', 'ht', 'hticks', 'cl', 'cr', 'floor', 'ped', 'henter'].forEach((id) => anim(q(id), [{ opacity: 1 }, { opacity: 0 }], 160));

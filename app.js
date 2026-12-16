@@ -1,20 +1,27 @@
 // 口袋門面外殼：換頁（網址 # 的 v＝畫面）、頂列連線狀態、底部播放中、鑰匙。
 // 整個門面是單頁：離開音樂頁歌不能停，所以只有進遊戲（play.html）才整頁跳轉。
-import { $, esc, toast, go, hashParams, wait } from './ui.js?v=2612161617';
-import { sfx } from './sfx.js?v=2612161617';
-import { vault, startPing } from './vault.js?v=2612161617';
-import { player } from './player.js?v=2612161617';
-import { library } from './library.js?v=2612161617';
-import * as home from './home.js?v=2612161617';
-import * as music from './music.js?v=2612161617';
-import * as games from './games.js?v=2612161617';
-import * as settings from './settings.js?v=2612161617';
+import { $, esc, toast, go, hashParams, wait } from './ui.js?v=2612161659';
+import { sfx } from './sfx.js?v=2612161659';
+import { vault, startPing } from './vault.js?v=2612161659';
+import { player } from './player.js?v=2612161659';
+import { library } from './library.js?v=2612161659';
+import * as home from './home.js?v=2612161659';
+import * as music from './music.js?v=2612161659';
+import * as games from './games.js?v=2612161659';
+import * as settings from './settings.js?v=2612161659';
+import * as books from './books.js?v=2612161659';
+import * as reader from './reader.js?v=2612161659';
+import * as videos from './videos.js?v=2612161659';
 
 const VIEWS = {
   home: { title: '口袋', mount: (el, o) => home.mount(el, o) },
   music: { title: '音樂', parent: 'home', mount: (el) => music.mountList(el) },
   player: { title: '播放中', parent: 'music', mount: (el) => music.mountPlayer(el) },
   games: { title: 'GBA', parent: 'home', mount: (el) => games.mount(el) },
+  books: { title: '電子書', parent: 'home', mount: (el) => books.mount(el) },
+  read: { title: '閱讀', parent: 'books', mount: (el) => reader.mount(el) },
+  videos: { title: '影片', parent: 'home', mount: (el) => videos.mountList(el) },
+  watch: { title: '播放影片', parent: 'videos', mount: (el) => videos.mountPlayer(el) },
   base: { title: '基地', parent: 'home', mount: mountBase },
   settings: { title: '設定', parent: 'home', mount: (el) => settings.mount(el) },
 };
@@ -79,6 +86,8 @@ vault.onChange(() => {
     vault.ensureTicket().catch(() => {});
     library.load('music');
     library.load('games');
+    library.load('books');
+    library.load('videos');
   }
   wasOnline = vault.online;
 });
@@ -87,7 +96,7 @@ vault.onChange(() => {
 function renderMini() {
   const t = player.current;
   const v = $('app').dataset.view;
-  const show = !!t && v !== 'player' && v !== 'base';
+  const show = !!t && !['player', 'base', 'read', 'watch'].includes(v);
   $('mini').hidden = !show;
   $('app').classList.toggle('no-mini', !show);
   if (!t) return;
@@ -126,4 +135,4 @@ if (vault.key) {
 }
 
 // ?selftest：自動測音樂流程（cairn/PLAN.md 階段 2 驗收）
-if (new URLSearchParams(location.search).has('selftest')) import('./selftest.js?v=2612161617').then((m) => m.run());
+if (new URLSearchParams(location.search).has('selftest')) import('./selftest.js?v=2612161659').then((m) => m.run());
