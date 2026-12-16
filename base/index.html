@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070B0C">
+  <title>基地</title>
+  <!-- MyPocket「基地」：SmartHome 門面原樣搬來，放在 MyPocket 外殼的 iframe 裡。
+       家裡服務、鑰匙（localStorage smarthome.key，同網域共用）、隧道都還是 SmartHome 的。 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="app.css?v=7">
+</head>
+<body>
+  <div class="stage">
+    <div class="app is-booting" id="app" data-view="home">
+      <header class="top">
+        <div class="brand">
+          <h1>家</h1>
+          <span class="code">HOME/OPS</span>
+        </div>
+        <nav class="views" aria-label="畫面">
+          <button class="view-tab" data-nav data-nav-id="view-home" data-act="view" data-id="home" aria-pressed="true">居家</button>
+          <button class="view-tab" data-nav data-nav-id="view-radar" data-act="view" data-id="radar" aria-pressed="false">雷達</button>
+        </nav>
+        <p class="top-date" id="date"></p>
+        <div class="top-right">
+          <p class="link" id="link" role="status"><span class="link-dot"></span><span id="link-text">連線中</span></p>
+          <button class="sound" id="sound" data-nav data-nav-id="sound" aria-pressed="true" aria-label="提示音">
+            <span class="sound-bars"><i></i><i></i><i></i></span>
+          </button>
+        </div>
+      </header>
+
+      <aside class="panel scenes-panel home-only" aria-labelledby="scenes-title">
+        <h2 class="panel-title" id="scenes-title">場景 <span class="code">SCN</span></h2>
+        <div class="scene-list" id="scenes"></div>
+      </aside>
+
+      <section class="holo home-only" aria-label="房間">
+        <div class="holo-view">
+          <div class="plan" id="plan"></div>
+        </div>
+        <div class="emitter" aria-hidden="true"></div>
+        <div class="holo-foot" id="plan-all"></div>
+        <!-- 戶外：天氣與空氣品質的浮動讀數，點開看預報 -->
+        <button class="env-hud" id="env" data-nav data-nav-id="env" data-act="env" aria-label="戶外天氣與空氣品質" hidden></button>
+      </section>
+
+      <section class="panel devices-panel home-only" aria-labelledby="devices-title">
+        <h2 class="panel-title"><span id="devices-title">全部裝置</span> <span class="code" id="devices-count"></span></h2>
+        <div class="devices" id="devices"></div>
+      </section>
+
+      <!-- 雷達：左人員、中地圖、右目標 -->
+      <aside class="panel scenes-panel radar-only" aria-labelledby="people-title">
+        <h2 class="panel-title" id="people-title">人員 <span class="code">TRK</span></h2>
+        <div class="scene-list people-list" id="people"></div>
+      </aside>
+
+      <section class="holo radar-holo radar-only" aria-label="雷達">
+        <div class="radar-view" id="radar-view">
+          <div class="radar-plane" id="radar-plane">
+            <canvas class="radar-map" id="radar-map"></canvas>
+            <div class="radar-sweep" aria-hidden="true"></div>
+            <div class="radar-tags" id="radar-tags"></div>
+          </div>
+        </div>
+        <div class="emitter" aria-hidden="true"></div>
+        <p class="radar-credit">地圖 © OpenStreetMap 貢獻者</p>
+      </section>
+
+      <section class="panel devices-panel radar-only" aria-labelledby="target-title">
+        <h2 class="panel-title"><span id="target-title">目標</span> <span class="code" id="target-code"></span></h2>
+        <div class="target" id="target"></div>
+      </section>
+    </div>
+    <div class="fx-scan" aria-hidden="true"></div>
+  </div>
+
+  <div class="sheet-backdrop" id="backdrop" hidden></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden></div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="pad-hint" id="pad-hint" hidden></div>
+
+  <!-- 隧道網址直接讀 SmartHome 門面的 config.js，不複製一份 -->
+  <script src="https://weslie4436.github.io/smarthome/config.js"></script>
+  <script type="module" src="app.js?v=7"></script>
+</body>
+</html>

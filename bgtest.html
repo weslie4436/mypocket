@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#04080b">
+  <title>背景播放測試</title>
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1">
+  <style>
+    :root { --holo: #9fe7ff; --holo-2: rgba(159,231,255,.66); --line: rgba(159,231,255,.26); --inv: #c6eef3; --ink: #08161a; --amber: #e8b040; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #04080b; color: #e8f8ff; font: 16px/1.6 -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 24px); }
+    h1 { font-size: 21px; margin-bottom: 4px; }
+    a { color: var(--holo); }
+    .dim { color: var(--holo-2); font-size: 14px; }
+    .box { border: 1px solid var(--line); background: rgba(120,210,255,.05); padding: 12px; margin-top: 12px; }
+    .kv { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; }
+    .kv b { font-weight: 600; text-align: right; }
+    button { font: inherit; min-height: 48px; width: 100%; border: 1px solid var(--line); background: rgba(120,210,255,.05); color: var(--holo); margin-top: 8px; }
+    button.primary { background: var(--inv); color: var(--ink); border-color: var(--inv); font-weight: 700; }
+    ol { padding-left: 1.3em; font-size: 15px; }
+    #log { font: 12px/1.55 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; max-height: 40vh; overflow: auto; color: var(--holo-2); }
+    .ok { color: #7dffb0; } .bad { color: #ff8a7a; }
+    .verdict { font-size: 17px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <p><a href="./" id="home">‹ 回口袋</a></p>
+  <h1>背景播放測試</h1>
+  <p class="dim">確認鎖定手機後，音樂會不會自己一首接一首播下去。</p>
+
+  <div class="box">
+    <div class="kv"><span>開啟方式</span><b id="mode"></b></div>
+    <div class="kv"><span>系統</span><b id="ua"></b></div>
+    <div class="kv"><span>家裡</span><b id="link">確認中</b></div>
+    <div class="kv"><span>播放中</span><b id="now">—</b></div>
+  </div>
+
+  <div class="box">
+    <ol>
+      <li>按「開始測試」，聽到歌之後鎖定手機。</li>
+      <li>放著 10 分鐘以上（測試歌單會一直循環）。</li>
+      <li>中途在鎖定畫面按一次「下一首」，看有沒有反應。</li>
+      <li>解鎖回來看下面的結果，三種開法各測一次：Safari 分頁、主畫面書籤（關掉「以網頁 App 開啟」）、主畫面網頁 App。</li>
+    </ol>
+    <button class="primary" id="start" type="button">開始測試</button>
+    <button id="stop" type="button">停止</button>
+  </div>
+
+  <div class="box">
+    <p class="verdict" id="verdict">還沒測</p>
+    <p class="dim" id="detail"></p>
+    <div id="log"></div>
+    <button id="clear" type="button">清掉紀錄</button>
+  </div>
+
+  <audio id="audio" preload="auto" playsinline></audio>
+  <script src="./config.js?v=1"></script>
+  <script type="module">
+    import { vault } from './vault.js?v=1';
+    const $ = (id) => document.getElementById(id);
+    const audio = $('audio');
+    const LOG = 'mypocket.bgtest';
+    const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+    const mode = standalone ? '主畫面網頁 App' : '瀏覽器分頁（Safari 或主畫面書籤）';
+    $('mode').textContent = mode;
+    const ios = navigator.userAgent.match(/OS (\d+)_(\d+)(?:_(\d+))? like Mac OS X/);
+    $('ua').textContent = ios ? `iOS ${ios[1]}.${ios[2]}${ios[3] ? '.' + ios[3] : ''}` : navigator.platform || '未知';
+    const k = new URLSearchParams(location.hash.slice(1)).get('k');
+    if (k) $('home').href = `./#k=${encodeURIComponent(k)}`;
+
+    // 紀錄存在這台裝置：鎖定期間發生的事，解鎖回來還看得到
+    let rec = JSON.parse(localStorage.getItem(LOG) || 'null');
+    function save() { localStorage.setItem(LOG, JSON.stringify(rec)); render(); }
+    function add(ev, extra = '') {
+      if (!rec) return;
+      rec.events.push({ t: Date.now(), ev, extra, vis: document.visibilityState });
+      if (rec.events.length > 400) rec.events.splice(0, rec.events.length - 400);
+      save();
+    }
+    const hhmm = (t) => new Date(t).toTimeString().slice(0, 8);
+    function render() {
+      if (!rec) { $('verdict').textContent = '還沒測'; $('detail').textContent = ''; $('log').textContent = ''; return; }
+      const ev = rec.events;
+      const hiddenEnds = ev.filter((e) => e.ev === 'ended→下一首' && e.vis === 'hidden').length;
+      const hiddenFrom = ev.find((e) => e.ev === '畫面隱藏');
+      const lockNext = ev.filter((e) => e.ev === '鎖定畫面：下一首').length;
+      const lastPlay = [...ev].reverse().find((e) => e.ev === '開始播放' || e.ev === 'ended→下一首');
+      const mins = hiddenFrom ? Math.round(((lastPlay?.t || hiddenFrom.t) - hiddenFrom.t) / 60000) : 0;
+      const pass = hiddenEnds >= 2;
+      $('verdict').innerHTML = hiddenFrom
+        ? (pass ? `<span class="ok">通過</span>：鎖定期間自己換了 ${hiddenEnds} 首` : `<span class="bad">沒通過</span>：鎖定期間只換了 ${hiddenEnds} 首`)
+        : '還沒鎖定過手機';
+      $('detail').textContent = `${rec.mode}・${rec.os}・開始 ${hhmm(rec.start)}・鎖定後最後一次換歌約在 ${mins} 分鐘後・鎖定畫面按下一首 ${lockNext} 次`;
+      $('log').textContent = ev.slice().reverse().map((e) => `${hhmm(e.t)} ${e.vis === 'hidden' ? '🔒' : '  '} ${e.ev}${e.extra ? '　' + e.extra : ''}`).join('\n');
+    }
+    render();
+
+    let list = [];
+    let i = 0;
+    async function prepare() {
+      const ok = await vault.ping();
+      $('link').textContent = ok ? '在線' : '連不到';
+      if (!ok || !vault.key) return false;
+      await vault.ensureTicket(6 * 3600e3);
+      const idx = await vault.api('/api/music/index');
+      // 挑 3 首短的，循環播，換歌次數才多
+      list = idx.tracks.filter((t) => t.duration > 60).sort((a, b) => a.duration - b.duration).slice(0, 3);
+      return list.length > 0;
+    }
+    function load(n) {
+      const t = list[n];
+      audio.src = vault.media(`/m/music/${t.id}`);
+      audio.play().catch((e) => add('播放被擋', e.name));
+      $('now').textContent = `${t.title}（${Math.round(t.duration / 60)} 分）`;
+      if (navigator.mediaSession && typeof MediaMetadata !== 'undefined') {
+        navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: `${t.artist}・背景播放測試`, album: 'MyPocket',
+          artwork: t.coverId ? [{ src: vault.cover(t.coverId, 512), sizes: '512x512', type: 'image/jpeg' }] : [] });
+      }
+    }
+    // ended 裡立刻換 src，不等任何網路請求（這就是要測的事）
+    audio.addEventListener('ended', () => { i = (i + 1) % list.length; add('ended→下一首', list[i].title); load(i); });
+    audio.addEventListener('playing', () => add('開始播放'));
+    audio.addEventListener('pause', () => { if (!audio.ended) add('暫停'); });
+    audio.addEventListener('stalled', () => add('網路卡住'));
+    audio.addEventListener('error', () => add('載入失敗', audio.error ? `code ${audio.error.code}` : ''));
+    document.addEventListener('visibilitychange', () => add(document.visibilityState === 'hidden' ? '畫面隱藏' : '畫面回來'));
+    if (navigator.mediaSession) {
+      const ms = navigator.mediaSession;
+      ms.setActionHandler('play', () => { add('鎖定畫面：播放'); audio.play(); });
+      ms.setActionHandler('pause', () => { add('鎖定畫面：暫停'); audio.pause(); });
+      ms.setActionHandler('nexttrack', () => { add('鎖定畫面：下一首'); i = (i + 1) % list.length; load(i); });
+      ms.setActionHandler('previoustrack', () => { add('鎖定畫面：上一首'); i = (i - 1 + list.length) % list.length; load(i); });
+    }
+    // 清單與媒體票在開頁時先備好：按下「開始」那一刻同步呼叫 play()，才算使用者手勢
+    $('start').disabled = true;
+    $('start').textContent = '準備中…';
+    prepare().catch(() => false).then((ok) => {
+      $('start').disabled = !ok;
+      $('start').textContent = ok ? '開始測試' : '連不到家裡或沒有鑰匙';
+    });
+    $('start').onclick = () => {
+      rec = { start: Date.now(), mode, os: $('ua').textContent, events: [] };
+      add('測試開始', `${list.length} 首循環`);
+      i = 0;
+      load(0);
+      $('start').textContent = '重新開始';
+    };
+    $('stop').onclick = () => { audio.pause(); add('手動停止'); };
+    $('clear').onclick = () => { rec = null; localStorage.removeItem(LOG); render(); };
+  </script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+// 口袋門面外殼：換頁（網址 # 的 v＝畫面）、頂列連線狀態、底部播放中、鑰匙。
+// 整個門面是單頁：離開音樂頁歌不能停，所以只有進遊戲（play.html）才整頁跳轉。
+import { $, esc, toast, go, hashParams, wait } from './ui.js';
+import { sfx } from './sfx.js';
+import { vault, startPing } from './vault.js';
+import { player } from './player.js';
+import { library } from './library.js';
+import * as home from './home.js';
+import * as music from './music.js';
+import * as games from './games.js';
+import * as settings from './settings.js';
+
+const VIEWS = {
+  home: { title: '口袋', mount: (el, o) => home.mount(el, o) },
+  music: { title: '音樂', parent: 'home', mount: (el) => music.mountList(el) },
+  player: { title: '播放中', parent: 'music', mount: (el) => music.mountPlayer(el) },
+  games: { title: 'GBA', parent: 'home', mount: (el) => games.mount(el) },
+  base: { title: '基地', parent: 'home', mount: mountBase },
+  settings: { title: '設定', parent: 'home', mount: (el) => settings.mount(el) },
+};
+
+// 基地：SmartHome 門面原樣搬進 base/，放在 iframe 裡（cairn/PLAN.md 階段 4）
+function mountBase(el) {
+  const hk = hashParams().get('hk');
+  el.innerHTML = `<iframe class="base-frame" src="base/index.html?v=1${hk ? `#k=${encodeURIComponent(hk)}` : ''}" title="基地" allow="geolocation"></iframe>`;
+  return () => {};
+}
+
+let unmount = null;
+let firstHome = true;
+function render() {
+  const v = VIEWS[hashParams().get('v')] ? hashParams().get('v') : 'home';
+  const app = $('app');
+  if (unmount) { try { unmount(); } catch (e) { console.error(e); } unmount = null; }
+  app.dataset.view = v;
+  $('title').innerHTML = v === 'home' ? '<span class="code">MY/POCKET</span><b>口袋</b>' : `<b>${esc(VIEWS[v].title)}</b>`;
+  const el = $('view');
+  el.innerHTML = '';
+  unmount = VIEWS[v].mount(el, { first: firstHome }) || null;
+  if (v === 'home') firstHome = false;
+  if (sessionStorage.getItem('mypocket.flash')) { // 從首頁衝進來：白光退掉
+    sessionStorage.removeItem('mypocket.flash');
+    const wo = document.createElement('div');
+    wo.className = 'whiteout';
+    wo.style.opacity = '.9';
+    el.appendChild(wo);
+    wo.animate([{ opacity: 0.9 }, { opacity: 0 }], { duration: 280, easing: 'ease-out', fill: 'forwards' });
+    wait(300).then(() => wo.remove());
+  }
+  renderMini();
+  if (v === 'music' || v === 'player') library.load('music');
+}
+window.addEventListener('hashchange', render);
+
+$('back').onclick = () => {
+  sfx.back();
+  const v = hashParams().get('v') || 'home';
+  go(VIEWS[v]?.parent || 'home');
+};
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && $('sheet').hidden && !e.target.closest('input')) {
+    const v = hashParams().get('v');
+    if (v && v !== 'home') { sfx.back(); go(VIEWS[v]?.parent || 'home'); }
+  }
+});
+
+// ---------- 頂列：家裡在不在線 ----------
+function renderLink() {
+  const l = $('link');
+  if (!vault.key) { l.dataset.state = 'off'; $('link-text').textContent = '沒有鑰匙'; return; }
+  if (vault.online == null) { l.dataset.state = 'wait'; $('link-text').textContent = '連線中'; return; }
+  l.dataset.state = vault.online ? 'on' : 'off';
+  $('link-text').textContent = vault.online ? '家裡在線' : '家裡離線';
+}
+let wasOnline = null;
+vault.onChange(() => {
+  renderLink();
+  if (vault.online && wasOnline !== true) { // 一連上就把清單、票備好
+    vault.ensureTicket().catch(() => {});
+    library.load('music');
+    library.load('games');
+  }
+  wasOnline = vault.online;
+});
+
+// ---------- 底部：播放中 ----------
+function renderMini() {
+  const t = player.current;
+  const v = $('app').dataset.view;
+  const show = !!t && v !== 'player' && v !== 'base';
+  $('mini').hidden = !show;
+  $('app').classList.toggle('no-mini', !show);
+  if (!t) return;
+  $('mini-title').textContent = t.title;
+  $('mini-artist').textContent = t.artist;
+  $('mini-cover').style.backgroundImage = t.coverId && vault.ticketNow() ? `url('${vault.cover(t.coverId, 96)}')` : '';
+  $('mini-play').innerHTML = player.playing ? '<i class="ico-pause"></i>' : '<i class="ico-play"></i>';
+  $('mini-play').setAttribute('aria-label', player.playing ? '暫停' : '播放');
+}
+$('mini-open').onclick = () => { sfx.select(); go('player'); };
+$('mini-play').onclick = () => { sfx.move(); player.toggle(); };
+$('mini-next').innerHTML = '<i class="ico-next"></i>';
+$('mini-next').onclick = () => { sfx.move(); player.next(); };
+player.on((w) => {
+  if (w === 'track' || w === 'state' || w === 'library') renderMini();
+  if (w === 'time') {
+    const a = player.audio;
+    $('mini-prog').style.width = a.duration ? `${(a.currentTime / a.duration) * 100}%` : '0';
+  }
+  if (w === 'blocked') toast('點一下播放鍵開始播放');
+  if (w === 'error') toast('這首播不了，可能家裡離線', true);
+});
+library.on((k) => { if (k === 'music' && library.music) player.setLibrary(library.music.tracks); });
+
+// ---------- 開機 ----------
+if (library.music) player.setLibrary(library.music.tracks);
+player.restoreLocal();
+if (library.music) player.setLibrary(library.music.tracks);
+player.mediaSession();
+renderLink();
+render();
+if (vault.key) {
+  startPing();
+  vault.ensureTicket().then(() => { renderMini(); player.mediaSession(); }).catch(() => {});
+  library.load('music').then(() => player.restoreHome());
+}
+
+// ?selftest：自動測音樂流程（cairn/PLAN.md 階段 2 驗收）
+if (new URLSearchParams(location.search).has('selftest')) import('./selftest.js?v=1').then((m) => m.run());
