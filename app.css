@@ -19,7 +19,7 @@
   --sat: env(safe-area-inset-top, 0px);
   --sab: env(safe-area-inset-bottom, 0px);
 }
-* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 17px; }
 body { overflow: hidden; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
 button, input { font: inherit; color: inherit; }

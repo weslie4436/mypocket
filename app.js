@@ -1,18 +1,19 @@
 // 口袋門面外殼：換頁（網址 # 的 v＝畫面）、頂列連線狀態、底部播放中、鑰匙。
 // 整個門面是單頁：離開音樂頁歌不能停，所以只有進遊戲（play.html）才整頁跳轉。
-import { $, esc, toast, go, hashParams, wait } from './ui.js?v=2612170129';
-import { sfx } from './sfx.js?v=2612170129';
-import { vault, startPing } from './vault.js?v=2612170129';
-import { player } from './player.js?v=2612170129';
-import { library } from './library.js?v=2612170129';
-import * as home from './home.js?v=2612170129';
-import * as music from './music.js?v=2612170129';
-import * as games from './games.js?v=2612170129';
-import * as settings from './settings.js?v=2612170129';
-import * as books from './books.js?v=2612170129';
-import * as reader from './reader.js?v=2612170129';
-import * as videos from './videos.js?v=2612170129';
-import { mountPocketPad } from './pocket_pad.js?v=2612170129';
+import { $, esc, toast, go, hashParams, wait } from './ui.js?v=2612170130';
+import './no_zoom.js?v=2612170130';
+import { sfx } from './sfx.js?v=2612170130';
+import { vault, startPing } from './vault.js?v=2612170130';
+import { player } from './player.js?v=2612170130';
+import { library } from './library.js?v=2612170130';
+import * as home from './home.js?v=2612170130';
+import * as music from './music.js?v=2612170130';
+import * as games from './games.js?v=2612170130';
+import * as settings from './settings.js?v=2612170130';
+import * as books from './books.js?v=2612170130';
+import * as reader from './reader.js?v=2612170130';
+import * as videos from './videos.js?v=2612170130';
+import { mountPocketPad } from './pocket_pad.js?v=2612170130';
 
 const VIEWS = {
   home: { title: '口袋', mount: (el, o) => home.mount(el, o) },
@@ -164,4 +165,4 @@ document.addEventListener('visibilitychange', checkUpdate);
 window.addEventListener('pageshow', (e) => { if (e.persisted) checkUpdate(); });
 
 // ?selftest：自動測音樂流程（cairn/PLAN.md 階段 2 驗收）
-if (new URLSearchParams(location.search).has('selftest')) import('./selftest.js?v=2612170129').then((m) => m.run());
+if (new URLSearchParams(location.search).has('selftest')) import('./selftest.js?v=2612170130').then((m) => m.run());
