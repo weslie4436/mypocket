@@ -2,12 +2,12 @@
 // 上方大預覽（選到的那部：來源、解析度、長度、看到哪），下方分列「繼續觀看／MV／影片」，點一下選、再點一下播。
 // 播放器（#v=watch&w=<id>）蓋滿整個畫面：上方片名，下方進度與剩餘時間；2.5 秒沒碰自動藏起來。
 // 點畫面叫出／藏起控制；兩側點兩下倒轉／快轉 10 秒；字幕可換；離開記住看到哪，回清單時排到「繼續觀看」第一個。
-import { sfx } from './sfx.js?v=2612162354';
-import { esc, toast, go, hashParams, fmtTime } from './ui.js?v=2612162354';
-import { vault } from './vault.js?v=2612162354';
-import { library } from './library.js?v=2612162354';
-import { progress } from './progress.js?v=2612162354';
-import { player } from './player.js?v=2612162354';
+import { sfx } from './sfx.js?v=2612170004';
+import { esc, toast, go, hashParams, fmtTime } from './ui.js?v=2612170004';
+import { vault } from './vault.js?v=2612170004';
+import { library } from './library.js?v=2612170004';
+import { progress } from './progress.js?v=2612170004';
+import { player } from './player.js?v=2612170004';
 
 const SUB_STORE = 'mypocket.subLang';
 const ui = { id: localStorage.getItem('mypocket.lastVideo') || '', scroll: 0 };

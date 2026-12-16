@@ -492,14 +492,37 @@ html:not(.pk-on) #bpad .i-in { display: block; }
 /* 控制器收起時，下緣讓出一條給叫回來的箭頭。閱讀、看影片是滿版：箭頭只跟著工具列一起出現 */
 .pk-handle-on .app:not([data-view="read"]):not([data-view="watch"]) { --sab: calc(max(env(safe-area-inset-bottom, 0px), 8px) + 30px); }
 /* 箭頭後面墊一段漸層，捲動的清單不會從箭頭底下透出來 */
-.pk-handle-on .app:not([data-view="read"]):not([data-view="watch"]) .view::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--sab) + 12px); background: linear-gradient(transparent, var(--bg) 40%); pointer-events: none; z-index: 20; }
+.pk-handle-on .app:not([data-view="read"]):not([data-view="watch"]) .view::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--sab) + 22px); background: linear-gradient(transparent, var(--bg) 18px); pointer-events: none; z-index: 20; }
 .pk-handle-on .rd-panel, .pk-handle-on .vp-bot { padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), 8px) + 42px); }
 html:has(.app[data-view="read"]):not(:has(.rd-panel:not([hidden]))) .pk-handle.up,
 html:has(.app[data-view="watch"]):not(:has(.vp-ui.on)) .pk-handle.up { display: none; }
-/* 掌機螢幕比較矮：底部播放中變窄、首頁投影台縮小、進入鈕和滑動提示收起來（A 就是進入） */
-/* 播放中那條收起來（START 播放／暫停，MENU 裡有「播放中」）；搜尋框收起來（按鍵打不了字，要找就收起控制器） */
-.pk-on .app { --mini: 0px; }
-.pk-on .mini, .pk-on .view .search { display: none !important; }
+/* 掌機螢幕比較矮：首頁投影台縮小、進入鈕和滑動提示收起來（A 就是進入） */
+/* 播放中那條做成薄的一條，一樣看得到、點得到；搜尋框收起來（按鍵打不了字，要找就收起控制器） */
+.pk-on .app { --mini: 42px; }
+.pk-on .view .search { display: none !important; }
+.pk-on .mini { left: 6px; right: 6px; bottom: 4px; gap: 0; }
+.pk-on .mini-open { gap: 8px; padding-left: 5px; }
+.pk-on .mini-cover { width: 32px; height: 32px; }
+.pk-on .mini-text { gap: 0; line-height: 1.25; }
+.pk-on .mini-text b { font-size: 13px; }
+.pk-on .mini-text small { font-size: 10px; }
+.pk-on .mini-btn { width: 42px; height: 40px; }
+/* 很矮的螢幕：播放條再薄一點，首頁投影台和書架說明讓出高度 */
+@container (max-height: 320px) {
+  .pk-on .view { --mini: 32px; }
+  .pk-on .mini { height: 32px; bottom: 2px; }
+  .pk-on .mini-cover { width: 24px; height: 24px; }
+  .pk-on .mini-text small { display: none; }
+  .pk-on .mini-btn { height: 30px; }
+  .pk-on .app:not(.no-mini) .hs { --hm: min(68cqw, 26cqh); }
+  .pk-on .app:not(.no-mini) .h-title { top: calc(4% + var(--hm) + 4px); }
+  .pk-on .app:not(.no-mini) .h-title h2 { font-size: 18px; margin: 0; }
+  .pk-on .app:not(.no-mini) .h-title .sub, .pk-on .app:not(.no-mini) .h-title .code, .pk-on .app:not(.no-mini) .h-ticks { display: none; }
+  .pk-on .app:not(.no-mini) .g-info p { display: none; }
+  .pk-on .app:not(.no-mini) .g-head .chip { min-height: 24px; font-size: 12px; }
+}
+/* 游標捲到的那一列要停在播放條上面，不能躲到後面 */
+.pk-on .app:not(.no-mini) .scroll { scroll-padding-bottom: calc(var(--mini) + 10px); padding-bottom: calc(var(--mini) + 14px); }
 .pk-on .hs { --hm: min(68cqw, 300px, 40cqh); }
 .pk-on .h-title { top: calc(7% + var(--hm) + 8px); }
 .pk-on .h-title h2 { font-size: 24px; margin-top: 2px; }

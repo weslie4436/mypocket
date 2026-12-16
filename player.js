@@ -4,7 +4,7 @@
 //   所以播放順序、每首的網址、媒體票都事先備好；票剩不到 1 小時就在背景先換。
 // - 不用 Web Audio 播音樂；Media Session 給鎖定畫面與控制中心按鈕。
 // 播放規則（F:\RG35XXSP\cairn\media.md）：隨機＝打亂一次；循環三段（全部→單曲→不循環）；播超過 3 秒按上一首回到開頭。
-import { vault } from './vault.js?v=2612162354';
+import { vault } from './vault.js?v=2612170004';
 
 const STORE = 'mypocket.player';
 const REPEATS = ['all', 'one', 'off'];

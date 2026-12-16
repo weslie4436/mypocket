@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#04080b">
   <title>GBA</title>
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
-  <link rel="stylesheet" href="./pocket_shell.css?v=2612162354">
+  <link rel="stylesheet" href="./pocket_shell.css?v=2612170004">
   <style>
     :root { --holo: #9fe7ff; --holo-2: rgba(159,231,255,.66); --line: rgba(159,231,255,.26); --inv: #c6eef3; --ink: #08161a; --amber: #e8b040; --red: #ff8a7a; }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -57,9 +57,9 @@
   <script type="module">
     // 模擬器：EmulatorJS（GPL-3.0）＋ mGBA 核心（MPL-2.0），檔案放在 ejs/（cairn/PLAN.md D5）。
     // 存檔以家裡為準（D6）：開遊戲時用家裡那份；遊戲一存檔就上傳；家裡比較新就問要用哪份。
-    import { vault } from './vault.js?v=2612162354';
-    import { createShell } from './gba_shell.js?v=2612162354';
-    import { deviceHTML } from './pocket_shell.js?v=2612162354';
+    import { vault } from './vault.js?v=2612170004';
+    import { createShell } from './gba_shell.js?v=2612170004';
+    import { deviceHTML } from './pocket_shell.js?v=2612170004';
     const $ = (id) => document.getElementById(id);
     $('stage').innerHTML = `<main>${deviceHTML()}</main>`;
     const hp = new URLSearchParams(location.hash.slice(1));
@@ -252,7 +252,7 @@
         return getCtx.call(this, type, opts);
       };
       const s = document.createElement('script');
-      s.src = './ejs/loader.js?v=2612162354';
+      s.src = './ejs/loader.js?v=2612170004';
       document.body.appendChild(s);
     }
 

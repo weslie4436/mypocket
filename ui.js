@@ -1,5 +1,5 @@
 // 共用小工具：提示、對話框、換頁。
-import { sfx } from './sfx.js?v=2612162354';
+import { sfx } from './sfx.js?v=2612170004';
 
 export const $ = (id) => document.getElementById(id);
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

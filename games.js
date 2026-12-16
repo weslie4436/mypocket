@@ -1,10 +1,10 @@
 // GBA 封面牆：唱片式（照掌機 scr_wall.c，排法在 coverflow.js），左右拖曳翻；點中間那張或「開始」走啟動儀式，進 play.html。
-import { sfx } from './sfx.js?v=2612162354';
-import { esc, ask, wait, toast } from './ui.js?v=2612162354';
-import { vault } from './vault.js?v=2612162354';
-import { player } from './player.js?v=2612162354';
-import { library } from './library.js?v=2612162354';
-import { coverflow } from './coverflow.js?v=2612162354';
+import { sfx } from './sfx.js?v=2612170004';
+import { esc, ask, wait, toast } from './ui.js?v=2612170004';
+import { vault } from './vault.js?v=2612170004';
+import { player } from './player.js?v=2612170004';
+import { library } from './library.js?v=2612170004';
+import { coverflow } from './coverflow.js?v=2612170004';
 
 const RECENT = 'mypocket.recentGames';
 const FILTERS = [['all', '全部'], ['tw', '繁中'], ['save', '有存檔'], ['recent', '最近玩']];
