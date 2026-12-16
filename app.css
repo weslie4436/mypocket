@@ -519,7 +519,7 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
   .pk-on .pb.big { height: 38px; }
   .pk-on .pico { width: 20px; height: 20px; }
 }
-/* 最矮（外觀的小螢幕）：封面、歌名、時間收起，歌詞優先 */
+/* 最矮的小螢幕：封面、歌名、時間收起，歌詞優先 */
 @container (max-height: 220px) {
   .pk-on .pl-cover, .pk-on .pl-meta, .pk-on .pl-time { display: none; }
   .pk-on .lyr { grid-row: 2; margin-top: 0; }

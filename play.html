@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#04080b">
   <title>GBA</title>
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
-  <link rel="stylesheet" href="./pocket_shell.css?v=2612162119">
+  <link rel="stylesheet" href="./pocket_shell.css?v=2612162121">
   <style>
     :root { --holo: #9fe7ff; --holo-2: rgba(159,231,255,.66); --line: rgba(159,231,255,.26); --inv: #c6eef3; --ink: #08161a; --amber: #e8b040; --red: #ff8a7a; }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -18,7 +18,7 @@
     .sync { font-size: 12px; color: var(--holo-2); white-space: nowrap; }
     .sync.bad { color: var(--red); }
     .sync.ok { color: #7dffb0; }
-    /* 機身（RG35XX SP、Delta 外觀、選單）在 pocket_shell.css；這裡只排頂列下面那塊能捲動的區域 */
+    /* 機身（含選單）在 pocket_shell.css；這裡只排頂列下面那塊能捲動的區域 */
     .stage { position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 44px); bottom: 0; overflow-y: auto; overscroll-behavior: none; }
     .stage main { max-width: 460px; margin: 0 auto; padding: 10px 10px calc(env(safe-area-inset-bottom) + 14px); }
     .screen { position: fixed; z-index: 6; }
@@ -47,7 +47,6 @@
     <span class="sync" id="sync"></span>
   </header>
   <div class="stage" id="stage"></div>
-  <div id="skinhost"></div>
   <div class="screen" id="screen"><div id="game"></div><div class="hm" id="hm" hidden></div></div>
   <div class="msg" id="msg"><p id="msgtext">準備中…</p></div>
   <div class="sheet-bd" id="bd" hidden></div>
@@ -58,12 +57,11 @@
   <script type="module">
     // 模擬器：EmulatorJS（GPL-3.0）＋ mGBA 核心（MPL-2.0），檔案放在 ejs/（cairn/PLAN.md D5）。
     // 存檔以家裡為準（D6）：開遊戲時用家裡那份；遊戲一存檔就上傳；家裡比較新就問要用哪份。
-    import { vault } from './vault.js?v=2612162119';
-    import { createShell } from './gba_shell.js?v=2612162119';
-    import { deviceHTML, SKIN_HTML } from './pocket_shell.js?v=2612162119';
+    import { vault } from './vault.js?v=2612162121';
+    import { createShell } from './gba_shell.js?v=2612162121';
+    import { deviceHTML } from './pocket_shell.js?v=2612162121';
     const $ = (id) => document.getElementById(id);
     $('stage').innerHTML = `<main>${deviceHTML()}</main>`;
-    $('skinhost').outerHTML = SKIN_HTML;
     const hp = new URLSearchParams(location.hash.slice(1));
     const id = hp.get('id') || new URLSearchParams(location.search).get('id') || '';
     const SYNC = `mypocket.sync.${id}`;
@@ -73,7 +71,7 @@
     let toastT;
     const toast = (m, bad) => { const t = $('toast'); t.textContent = m; t.style.color = bad ? 'var(--red)' : ''; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); };
     const status = (m, cls = '') => { $('sync').textContent = m; $('sync').className = `sync ${cls}`; };
-    // 即時存檔：存到家裡（換手機也接得回來）；選單、外觀上的 SAVE／LOAD 鍵、模擬器選單都走這裡
+    // 即時存檔：存到家裡（換手機也接得回來）；選單、模擬器選單都走這裡
     async function saveState(state) {
       status('即時存檔上傳中…');
       try {
@@ -188,7 +186,6 @@
       if (!vault.key) return fail('還沒有入口鑰匙，請從口袋的入口網址打開一次。');
       if (!(await vault.ping())) return fail('連不到家裡。家裡的電腦要開著。');
       await vault.ensureTicket();
-      shell.loadSkins();
       const idx = await vault.api('/api/games/index');
       const g = idx.games.find((x) => x.id === id);
       if (!g) return fail('家裡沒有這款遊戲');
@@ -255,7 +252,7 @@
         return getCtx.call(this, type, opts);
       };
       const s = document.createElement('script');
-      s.src = './ejs/loader.js?v=2612162119';
+      s.src = './ejs/loader.js?v=2612162121';
       document.body.appendChild(s);
     }
 

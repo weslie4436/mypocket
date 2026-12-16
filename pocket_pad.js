@@ -1,8 +1,8 @@
-// 口袋整個放進掌機：機身（pocket_shell.js，跟 GBA 頁同一套外觀）圍著口袋，全部用按鍵操作。
+// 口袋整個放進掌機：機身（pocket_shell.js，跟 GBA 頁同一台）圍著口袋，全部用按鍵操作。
 //   十字鍵：有自己按鍵操作的頁（首頁、書架、遊戲、閱讀、影片播放）照它的；其他頁用一個「游標」在按鈕之間移動
-//   A＝確定　B＝返回　L／R＝翻頁　START＝音樂播放／暫停　SELECT＝收起控制器　MENU＝選單（外觀、顏色、收起、回首頁）
+//   A＝確定　B＝返回　L／R＝翻頁　START＝音樂播放／暫停　SELECT＝收起控制器　MENU＝選單（收起、回首頁）
 // 要看比較大畫面的頁（閱讀、看影片、基地）預設收起控制器，改用觸控；每一頁收不收記在這台。
-import { createPad, deviceHTML, SKIN_HTML } from './pocket_shell.js?v=2612162119';
+import { createPad, deviceHTML } from './pocket_shell.js?v=2612162121';
 
 const OWN_KEYS = new Set(['home', 'games', 'books', 'read', 'watch']); // 這些頁自己聽方向鍵
 const TOUCH_FIRST = new Set(['read', 'watch', 'base']); // 預設收起控制器
@@ -17,7 +17,6 @@ export function mountPocketPad({ app, view, go, sfx, toast, togglePlay, nowPlayi
   stage.id = 'pkstage';
   stage.innerHTML = deviceHTML(true);
   document.body.insertBefore(stage, app);
-  app.insertAdjacentHTML('afterend', SKIN_HTML);
   const hm = document.createElement('div');
   hm.className = 'hm';
   hm.id = 'hm';
@@ -41,7 +40,7 @@ export function mountPocketPad({ app, view, go, sfx, toast, togglePlay, nowPlayi
     const on = want && pad.fits();
     document.documentElement.classList.toggle('pk-on', on);
     pad.setShown(on);
-    fab.hidden = on || !pad.fits() || view() === 'player'; // 這個外觀橫拿擺不下：只用觸控；播放頁按鈕列自己有開關
+    fab.hidden = on || !pad.fits() || view() === 'player'; // 橫拿太矮擺不下：只用觸控；播放頁按鈕列自己有開關
     if (!on) clearFocus();
   }
   fab.onclick = () => { sfx.select(); setWanted(true); };
@@ -147,7 +146,6 @@ export function mountPocketPad({ app, view, go, sfx, toast, togglePlay, nowPlayi
       menuRows: () => [
         { id: 'resume', label: '繼續' },
         ...(nowPlaying() ? [{ id: 'player', label: '播放中', note: nowPlaying() }] : []),
-        ...pad.skinRows(),
         { id: 'hide', label: '收起控制器', note: 'SELECT' },
         { id: 'home', label: '回首頁' },
       ],
@@ -162,7 +160,7 @@ export function mountPocketPad({ app, view, go, sfx, toast, togglePlay, nowPlayi
       layoutChanged: () => {},
     },
   });
-  // 外觀換了、轉向了：重新看擺不擺得下
+  // 轉向了：重新看擺不擺得下
   let rt;
   window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(update, 140); });
   update();
@@ -170,7 +168,6 @@ export function mountPocketPad({ app, view, go, sfx, toast, togglePlay, nowPlayi
     pad,
     update,
     viewChanged() { clearFocus(); stopRepeat(); if (pad.menu.open) pad.menu.hide(); update(); },
-    async loadSkins() { await pad.loadSkins(); update(); },
     get focus() { return focusEl; },
   };
 }

@@ -1,4 +1,4 @@
-/* 口袋的機身（GBA 頁和整個口袋共用）：RG35XX SP 掌機預覽版那台、Delta 外觀、蓋在螢幕上的選單、叫回控制器的小鈕。
+/* 口袋的機身（GBA 頁和整個口袋共用）：RG35XX SP 掌機預覽版那台、蓋在螢幕上的選單、叫回控制器的小鈕。
    版面怎麼擺（頂列、捲動）由各頁自己決定，這裡只管機身本身。 */
 .device { --body: #1b2024; --edge: #2a3137; --key: #2f363c; --keyhi: #3c454c; --kink: #d9e4ea; --dim: #8a9aa4; --kholo: #7fd8ff;
   background: var(--body); border: 1px solid var(--edge); border-radius: 18px 18px 30px 30px; padding: 12px 12px 18px;
@@ -29,12 +29,6 @@
 .device.fill { width: min(100%, 460px); height: 100%; display: flex; flex-direction: column; }
 .device.fill .screenwrap { flex: 1; min-height: 0; }
 .device.fill .screen-slot { aspect-ratio: auto; height: 100%; }
-
-/* Delta 外觀：底層收觸控、墊氛圍光；螢幕在中間；機身圖蓋最上面（螢幕那塊透明、不擋手指） */
-.skin { position: fixed; inset: 0; z-index: 5; overflow: hidden; touch-action: none; background: #000; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.skinimg { position: fixed; z-index: 7; pointer-events: none; -webkit-user-drag: none; user-select: none; }
-#skinclip { position: absolute; overflow: hidden; pointer-events: none; }
-#skinglow { position: absolute; pointer-events: none; }
 
 /* 選單：蓋在螢幕上，全息風（跟掌機的選單一樣），字照螢幕寬縮放 */
 .hm { position: absolute; inset: 0; z-index: 70; display: flex; flex-direction: column; background: rgba(3,10,14,.92); color: #e8f8ff;

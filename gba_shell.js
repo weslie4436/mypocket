@@ -1,6 +1,6 @@
 // GBA 頁：機身（pocket_shell.js，跟口袋共用）＋遊戲那一邊——按鍵送進模擬器、遊戲裡的選單。
 // 按 MENU 叫出選單，跟掌機一樣全部用十字鍵和 A／B 操作（也可以直接點）。
-import { createPad } from './pocket_shell.js?v=2612162119';
+import { createPad } from './pocket_shell.js?v=2612162121';
 
 const EJS = { b: 0, select: 2, start: 3, up: 4, down: 5, left: 6, right: 7, a: 8, l: 10, r: 11 };
 const emu = () => window.EJS_emulator;
@@ -37,7 +37,6 @@ export function createShell({ actions }) {
         { id: 'resume', label: '繼續遊戲' },
         { id: 'save', label: '即時存檔', note: '存回家' },
         { id: 'load', label: '讀取即時存檔' },
-        ...pad.skinRows(),
         { id: 'ff', label: '快轉', value: ff ? '開' : '關', cyc: true },
         { id: 'restart', label: pad.menu.confirm === 'restart' ? '再按一次 A 重新開始' : '重新開始', confirm: true },
         { id: 'exit', label: '回遊戲清單' },
@@ -54,8 +53,7 @@ export function createShell({ actions }) {
       menuOpen: () => emu()?.pause?.(),
       menuClose: () => { if (started()) { emu()?.play?.(); emu().gameManager.toggleFastForward(ff ? 1 : 0); } },
       statusText: actions.statusText,
-      layoutChanged: () => { $('top').hidden = !!pad && !pad.skin.builtin; emu()?.handleResize?.(); }, // 外觀自己有整台機身：頂列收起來
-      glowSource: () => screen.querySelector('#game canvas'),
+      layoutChanged: () => emu()?.handleResize?.(),
     },
   });
   // 鍵盤：玩的時候按 Esc 叫出選單（選單開著時的鍵盤操作在 pocket_shell.js）

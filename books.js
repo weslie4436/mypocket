@@ -1,12 +1,12 @@
 // 電子書書架：唱片式（照掌機 scr_books.c，同 GBA 封面牆，排法在 coverflow.js）——中間那本朝前，兩邊斜 64° 疊著、越遠越暗、地上有倒影。
 // 下方照掌機：書名、種類標籤＋「讀到 6／18 頁」＋短進度條、位置條「05 / 08」；L R 換系列在手機上是「上一套／下一套」。
 // 點中間那本或「閱讀」進閱讀器（#v=read&b=<id>）；進來時停在最後讀的那本。
-import { sfx } from './sfx.js?v=2612162119';
-import { esc, toast, hashParams } from './ui.js?v=2612162119';
-import { vault } from './vault.js?v=2612162119';
-import { library } from './library.js?v=2612162119';
-import { progress } from './progress.js?v=2612162119';
-import { coverflow } from './coverflow.js?v=2612162119';
+import { sfx } from './sfx.js?v=2612162121';
+import { esc, toast, hashParams } from './ui.js?v=2612162121';
+import { vault } from './vault.js?v=2612162121';
+import { library } from './library.js?v=2612162121';
+import { progress } from './progress.js?v=2612162121';
+import { coverflow } from './coverflow.js?v=2612162121';
 
 const FILTERS = [['all', '全部'], ['reading', '讀到一半'], ['text', '文字'], ['comic', '漫畫'], ['other', '圖文・攻略']];
 const ui = { filter: 'all', q: '', id: localStorage.getItem('mypocket.lastBook') || '' };
