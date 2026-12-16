@@ -1,8 +1,8 @@
 // 設定：連線、鑰匙、音效、加到主畫面的做法、測試工具、授權。
-import { sfx } from './sfx.js?v=2612161934';
-import { esc, toast } from './ui.js?v=2612161934';
-import { vault } from './vault.js?v=2612161934';
-import { library } from './library.js?v=2612161934';
+import { sfx } from './sfx.js?v=2612162112';
+import { esc, toast } from './ui.js?v=2612162112';
+import { vault } from './vault.js?v=2612162112';
+import { library } from './library.js?v=2612162112';
 
 const VERSION = '2026.12.16';
 const mask = (k) => (k ? `${k.slice(0, 4)}••••（已記在這台）` : '還沒有');

@@ -476,10 +476,40 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 .pk-on .chip { min-height: 30px; padding: 0 11px; font-size: 14px; }
 .pk-on .b-acts { display: none; } /* 上一套／下一套＝L／R */
 /* 播放頁：封面縮小，播放鍵一定要看得到 */
-.pk-on .pl { padding: 6px 14px 8px; }
-.pk-on .pl-cover { width: min(58cqw, 24cqh, 260px); }
-.pk-on .pl-meta { margin-top: 6px; }
+/* 封面和歌名並排，高度讓給歌詞（直排時歌詞區會被擠到只剩一條） */
+.pk-on .pl { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; column-gap: 12px; align-items: stretch; padding: 6px 14px 8px; }
+.pk-on .pl-cover { width: min(24cqw, 16cqh, 120px); align-self: center; }
+.pk-on .pl-meta { align-self: center; margin-top: 0; text-align: left; }
 .pk-on .pl-meta h2 { font-size: 17px; }
-.pk-on .pl-meta p { margin-top: 0; font-size: 12px; }
+.pk-on .pl-meta p { margin-top: 2px; font-size: 12px; }
+.pk-on .lyr, .pk-on .pl-prog, .pk-on .pl-btns { grid-column: 1 / -1; }
 .pk-on .pl-prog { margin-top: 4px; }
-.pk-on .pl-btns { margin-top: 2px; }
+.pk-on .pl-btns { margin-top: 2px; justify-self: center; }
+.pk-on .pb small { font-size: 10px; white-space: nowrap; }
+.pk-on .lyr { container-type: size; margin-top: 4px; gap: 4px; }
+.pk-on .lyr:not(.static) .ln { flex: none; font-size: 13px; line-height: 1.35; }
+.pk-on .lyr:not(.static) .ln .tr { display: none; }
+.pk-on .lyr:not(.static) .ln.now { font-size: 17px; }
+.pk-on .lyr:not(.static) .ln.now .tr { display: block; font-size: 13px; }
+/* 很矮的螢幕（小手機＋瀏覽器工具列）：按鈕壓扁、按鈕上的字收起 */
+@container (max-height: 320px) {
+  .pk-on .pl { padding: 2px 10px 4px; }
+  .pk-on .pl-cover { width: 36px; }
+  .pk-on .pl-meta h2 { font-size: 14px; }
+  .pk-on .pl-meta p { display: none; }
+  .pk-on .pl-prog { margin-top: 0; }
+  .pk-on .range { height: 16px; }
+  .pk-on .pl-time { font-size: 10px; line-height: 1.1; }
+  .pk-on .pb { height: 34px; }
+  .pk-on .pb.big { height: 38px; }
+  .pk-on .pb small { display: none; }
+}
+/* 最矮（外觀的小螢幕）：封面、歌名、時間收起，歌詞優先 */
+@container (max-height: 220px) {
+  .pk-on .pl-cover, .pk-on .pl-meta, .pk-on .pl-time { display: none; }
+  .pk-on .lyr { grid-row: 2; margin-top: 0; }
+  .pk-on .pb { height: 28px; }
+  .pk-on .pb.big { height: 32px; }
+}
+/* 螢幕再矮就只留正在唱的那句 */
+@container (max-height: 100px) { .pk-on .lyr:not(.static) .ln:not(.now) { display: none; } }
