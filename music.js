@@ -1,10 +1,10 @@
 // 音樂：清單（歌曲／專輯／歌手）與播放頁。播放本身在 player.js，離開這頁歌也不停。
-import { sfx } from './sfx.js?v=2612161841';
-import { $, esc, fmtTime, toast, go } from './ui.js?v=2612161841';
-import { vault } from './vault.js?v=2612161841';
-import { player } from './player.js?v=2612161841';
-import { library } from './library.js?v=2612161841';
-import { parseLrc, rowAt } from './lyrics.js?v=2612161841';
+import { sfx } from './sfx.js?v=2612161934';
+import { $, esc, fmtTime, toast, go } from './ui.js?v=2612161934';
+import { vault } from './vault.js?v=2612161934';
+import { player } from './player.js?v=2612161934';
+import { library } from './library.js?v=2612161934';
+import { parseLrc, rowAt } from './lyrics.js?v=2612161934';
 
 const ui = { tab: 'songs', group: null, q: '', scroll: {} }; // 留在記憶體：回到音樂頁還在原地
 const coll = new Intl.Collator('zh-Hant-TW');
@@ -64,7 +64,7 @@ export function mountList(el) {
       const songs = list.filter((t) => (t[ui.group.key] || '（未知）') === ui.group.name);
       if (ui.group.key === 'album') songs.sort(byTrackNo);
       const lead = songs[0];
-      body.innerHTML = `<button class="btn small" id="gback" type="button" style="margin-bottom:12px">‹ 全部${ui.group.key === 'album' ? '專輯' : '歌手'}</button>
+      body.innerHTML = `<button class="btn small" id="gback" data-pk-back type="button" style="margin-bottom:12px">‹ 全部${ui.group.key === 'album' ? '專輯' : '歌手'}</button>
         <div class="detail-head"><span class="cv" ${bg(lead, 256)}></span><div class="tx"><h2>${esc(ui.group.name)}</h2>
         <small>${ui.group.key === 'album' && lead ? `${esc(lead.artist)}　` : ''}${songs.length} 首</small></div></div>
         <div class="m-actions"><button class="btn primary" data-play="list" type="button">全部播放</button><button class="btn" data-play="shuffle" type="button">隨機播放</button></div>
@@ -154,7 +154,7 @@ export function mountPlayer(el) {
     <div class="pl-btns">
       <button class="pb" id="bshuf" type="button" aria-label="隨機"><span class="sym">⤮</span><small>隨機</small></button>
       <button class="pb" id="bprev" type="button" aria-label="上一首"><i class="ico-prev"></i></button>
-      <button class="pb big" id="bplay" type="button" aria-label="播放"></button>
+      <button class="pb big" id="bplay" data-pk-default type="button" aria-label="播放"></button>
       <button class="pb" id="bnext" type="button" aria-label="下一首"><i class="ico-next"></i></button>
       <button class="pb" id="brep" type="button" aria-label="循環"><span class="sym" id="repsym"></span><small id="replab"></small></button>
     </div></div>`;
@@ -246,6 +246,7 @@ export function mountPlayer(el) {
     if (e.key === ' ') { e.preventDefault(); player.toggle(); }
     else if (e.key === 'ArrowRight') player.seek(player.audio.currentTime + 10);
     else if (e.key === 'ArrowLeft') player.seek(player.audio.currentTime - 10);
+    else if (e.key === 'PageDown' || e.key === 'PageUp') { e.preventDefault(); player.seek(player.audio.currentTime + (e.key === 'PageDown' ? 10 : -10)); } // 掌機的 L／R
   };
   document.addEventListener('keydown', onKey);
   const off = player.on((w) => {

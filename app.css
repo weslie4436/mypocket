@@ -28,7 +28,7 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 .code, .mono { font-family: var(--mono); letter-spacing: .06em; }
 
 /* ---- 底：淡格線、四角壓暗、很淡的掃描線 ---- */
-.app { position: fixed; inset: 0; display: flex; flex-direction: column; overflow: hidden;
+.app { position: fixed; inset: 0; display: flex; flex-direction: column; overflow: hidden; container-type: size; /* 裡面用 cqw／cqh：收進掌機螢幕時照螢幕大小排 */
   padding-top: var(--sat);
   background:
     radial-gradient(90% 60% at 50% 38%, rgba(40, 110, 140, .18), transparent 70%),
@@ -86,8 +86,8 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 .sec-title .code { font-size: 11px; color: var(--holo-3); }
 
 /* ================= 首頁：投影台 ================= */
-.hs { position: absolute; inset: 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; overflow: hidden; }
-.h-main { position: absolute; left: 50%; top: 7%; width: min(68vw, 300px); aspect-ratio: 1; transform: translateX(-50%); }
+.hs { --hm: min(68cqw, 300px); position: absolute; inset: 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; overflow: hidden; }
+.h-main { position: absolute; left: 50%; top: 7%; width: var(--hm); aspect-ratio: 1; transform: translateX(-50%); }
 .h-obj { position: absolute; inset: 0; transform-origin: 50% 84%; will-change: transform, filter, opacity; perspective: 620px; cursor: pointer; }
 .o3d { position: absolute; inset: 0; animation: sway 6.4s ease-in-out infinite alternate, bob 3.2s ease-in-out infinite alternate; }
 @keyframes sway { from { transform: rotateY(-11deg); } to { transform: rotateY(11deg); } }
@@ -119,23 +119,23 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 .motes { position: absolute; left: 30%; right: 30%; top: 30%; bottom: 8%; pointer-events: none; }
 .motes i { position: absolute; bottom: 0; width: 2px; height: 2px; background: #bff3ff; opacity: 0; animation: mote 2.8s linear infinite; }
 @keyframes mote { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: .9; } 100% { transform: translateY(-150px); opacity: 0; } }
-.floorwrap { position: absolute; left: 0; right: 0; top: calc(7% + min(68vw, 300px) * .78); height: 80px; perspective: 260px; overflow: hidden; pointer-events: none;
+.floorwrap { position: absolute; left: 0; right: 0; top: calc(7% + var(--hm) * .78); height: 80px; perspective: 260px; overflow: hidden; pointer-events: none;
   -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 30%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0%, #000 30%, transparent 100%); }
 .floor3d { position: absolute; left: -60%; right: -60%; top: 0; height: 520px; transform-origin: 50% 0; transform: rotateX(72deg);
   background: repeating-linear-gradient(90deg, rgba(159,231,255,.16) 0 1px, transparent 1px 26px), repeating-linear-gradient(0deg, rgba(159,231,255,.16) 0 1px, transparent 1px 26px);
   animation: floorscroll 2.6s linear infinite; }
 @keyframes floorscroll { from { background-position: 0 0, 0 0; } to { background-position: 0 0, 0 26px; } }
-.h-side { position: absolute; top: calc(7% + min(68vw, 300px) * .22); width: min(26vw, 120px); aspect-ratio: 1; cursor: pointer; }
-.h-side.l { left: -6vw; } .h-side.r { right: -6vw; }
+.h-side { position: absolute; top: calc(7% + var(--hm) * .22); width: min(26cqw, 120px); aspect-ratio: 1; cursor: pointer; }
+.h-side.l { left: -6cqw; } .h-side.r { right: -6cqw; }
 .h-side .o3d { opacity: .3; filter: saturate(.5); animation: sway 6.4s ease-in-out infinite alternate; }
 .h-side .nm { position: absolute; left: 0; right: 0; bottom: -20px; text-align: center; font-size: 13px; color: var(--holo-3); }
-.h-side.l .nm { padding-left: 6vw; } .h-side.r .nm { padding-right: 6vw; }
-.chev { position: absolute; top: calc(7% + min(68vw, 300px) * .45); width: 12px; height: 12px; border: 0 solid var(--holo-2); pointer-events: none; }
+.h-side.l .nm { padding-left: 6cqw; } .h-side.r .nm { padding-right: 6cqw; }
+.chev { position: absolute; top: calc(7% + var(--hm) * .45); width: 12px; height: 12px; border: 0 solid var(--holo-2); pointer-events: none; }
 .chev.l { left: 18px; border-left-width: 2px; border-bottom-width: 2px; transform: rotate(45deg); }
 .chev.r { right: 18px; border-right-width: 2px; border-top-width: 2px; transform: rotate(45deg); }
 .chev.hit { animation: chevhit 160ms ease-out; }
 @keyframes chevhit { 50% { border-color: #fff; } }
-.h-title { position: absolute; left: 0; right: 0; top: calc(7% + min(68vw, 300px) + 28px); text-align: center; padding: 0 20px; }
+.h-title { position: absolute; left: 0; right: 0; top: calc(7% + var(--hm) + 28px); text-align: center; padding: 0 20px; }
 .h-title .code { font-size: 11px; color: var(--holo-3); letter-spacing: .2em; }
 .h-title h2 { margin-top: 4px; font-size: 32px; font-weight: 800; letter-spacing: .12em; }
 .h-title .sub { margin-top: 8px; font-size: 15px; color: var(--holo-2); min-height: 22px; display: flex; justify-content: center; align-items: center; gap: 8px;
@@ -143,10 +143,10 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 .h-title .sub span:first-child { overflow: hidden; text-overflow: ellipsis; }
 .h-title.swap > * { animation: swap 180ms ease-out; }
 @keyframes swap { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.h-ticks { position: absolute; left: 0; right: 0; top: calc(7% + min(68vw, 300px) + 136px); display: flex; justify-content: center; gap: 6px; }
+.h-ticks { position: absolute; left: 0; right: 0; top: calc(7% + var(--hm) + 136px); display: flex; justify-content: center; gap: 6px; }
 .h-ticks i { width: 16px; height: 3px; background: rgba(159,231,255,.28); transition: width 140ms ease-out, background 140ms; }
 .h-ticks i.on { width: 30px; background: var(--inv); }
-.h-enter { position: absolute; left: 50%; top: calc(7% + min(68vw, 300px) + 162px); transform: translateX(-50%); min-width: 160px; }
+.h-enter { position: absolute; left: 50%; top: calc(7% + var(--hm) + 162px); transform: translateX(-50%); min-width: 160px; }
 .h-hint { position: absolute; left: 0; right: 0; bottom: calc(var(--mini) + var(--sab) + 14px); text-align: center; font-size: 12px; color: var(--holo-3); }
 .app.no-mini .h-hint { bottom: calc(var(--sab) + 14px); }
 .whiteout { position: absolute; inset: 0; background: #e8fbff; opacity: 0; pointer-events: none; z-index: 31; }
@@ -209,7 +209,7 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 
 /* ================= 音樂：播放頁 ================= */
 .pl { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: 10px 20px calc(var(--sab) + 14px); }
-.pl-cover { position: relative; flex: none; width: min(58vw, 34vh, 260px); aspect-ratio: 1; background: rgba(120,210,255,.06) center/cover no-repeat; border: 1px solid rgba(159,231,255,.5);
+.pl-cover { position: relative; flex: none; width: min(58cqw, 34cqh, 260px); aspect-ratio: 1; background: rgba(120,210,255,.06) center/cover no-repeat; border: 1px solid rgba(159,231,255,.5);
   box-shadow: 0 0 22px rgba(80,190,255,.18); }
 .pl-cover.none { display: flex; align-items: center; justify-content: center; }
 .reel { width: 56%; aspect-ratio: 1; border-radius: 50%; border: 2px dashed rgba(159,231,255,.6); animation: spin 6s linear infinite; animation-play-state: paused; }
@@ -247,7 +247,7 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 .g-head { flex: none; padding: 0 14px; display: flex; flex-direction: column; gap: 8px; }
 .app:not(.no-mini) .g-wrap { bottom: calc(var(--mini) + var(--sab) + 6px); }
 .g-strip { flex: 1 1 auto; min-height: 250px; max-height: 380px; position: relative; margin-top: 8px; display: flex; align-items: center; gap: 0;
-  overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 0 calc(50vw - 85px); -webkit-overflow-scrolling: touch; }
+  overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 0 calc(50cqw - 85px); -webkit-overflow-scrolling: touch; }
 .g-strip::-webkit-scrollbar { display: none; }
 .g-card { flex: none; width: 170px; scroll-snap-align: center; display: flex; justify-content: center; transform: scale(.72); opacity: .45; transition: transform 160ms ease-out, opacity 160ms; }
 .g-card.on { transform: scale(1); opacity: 1; }
@@ -450,3 +450,36 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 .vp-fx span { display: inline-block; padding: 8px 16px; font-size: 16px; background: rgba(4,8,11,.75); border: 1px solid var(--holo-line); color: var(--holo); }
 .vp-fx.go { animation: vfx 1100ms ease-out forwards; }
 @keyframes vfx { 0% { opacity: 0; transform: scale(.94); } 12% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ================= 收進掌機（pocket_pad.js）================= */
+.pk-stage { position: fixed; inset: 0; z-index: 4; display: flex; justify-content: center; background: var(--bg);
+  padding: calc(var(--sat) + 6px) 8px calc(var(--sab) + 8px); }
+.pk-on .app { --sat: 0px; --sab: 0px; }
+.pk-focus { outline: 2px solid var(--holo) !important; outline-offset: -2px; box-shadow: 0 0 14px rgba(159,231,255,.55), inset 0 0 0 999px rgba(159,231,255,.08); }
+/* 掌機螢幕比較矮：底部播放中變窄、首頁投影台縮小、進入鈕和滑動提示收起來（A 就是進入） */
+/* 播放中那條收起來（START 播放／暫停，MENU 裡有「播放中」）；搜尋框收起來（按鍵打不了字，要找就收起控制器） */
+.pk-on .app { --mini: 0px; }
+.pk-on .mini, .pk-on .view .search { display: none !important; }
+.pk-on .hs { --hm: min(68cqw, 300px, 40cqh); }
+.pk-on .h-title { top: calc(7% + var(--hm) + 8px); }
+.pk-on .h-title h2 { font-size: 24px; margin-top: 2px; }
+.pk-on .h-title .sub { margin-top: 4px; font-size: 13px; min-height: 18px; }
+.pk-on .h-ticks { top: calc(7% + var(--hm) + 88px); }
+.pk-on .h-enter, .pk-on .h-hint { display: none; }
+/* 書架、遊戲清單：封面牆吃剩下的高度，資訊縮成一行，進入鈕和拉桿收起來（A 進入、↑↓ 跳十本） */
+.pk-on .g-wrap { padding-top: 6px; }
+.pk-on .g-strip { min-height: 0; margin-top: 4px; }
+.pk-on .g-info { padding: 4px 14px 8px; }
+.pk-on .g-info h2 { font-size: 16px; min-height: 0; -webkit-line-clamp: 1; }
+.pk-on .g-info p { margin-top: 2px; font-size: 12px; }
+.pk-on .g-go, .pk-on .cf-pos { display: none; }
+.pk-on .chip { min-height: 30px; padding: 0 11px; font-size: 14px; }
+.pk-on .b-acts { display: none; } /* 上一套／下一套＝L／R */
+/* 播放頁：封面縮小，播放鍵一定要看得到 */
+.pk-on .pl { padding: 6px 14px 8px; }
+.pk-on .pl-cover { width: min(58cqw, 24cqh, 260px); }
+.pk-on .pl-meta { margin-top: 6px; }
+.pk-on .pl-meta h2 { font-size: 17px; }
+.pk-on .pl-meta p { margin-top: 0; font-size: 12px; }
+.pk-on .pl-prog { margin-top: 4px; }
+.pk-on .pl-btns { margin-top: 2px; }

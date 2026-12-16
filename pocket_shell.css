@@ -1,0 +1,59 @@
+/* 口袋的機身（GBA 頁和整個口袋共用）：RG35XX SP 掌機預覽版那台、Delta 外觀、蓋在螢幕上的選單、叫回控制器的小鈕。
+   版面怎麼擺（頂列、捲動）由各頁自己決定，這裡只管機身本身。 */
+.device { --body: #1b2024; --edge: #2a3137; --key: #2f363c; --keyhi: #3c454c; --kink: #d9e4ea; --dim: #8a9aa4; --kholo: #7fd8ff;
+  background: var(--body); border: 1px solid var(--edge); border-radius: 18px 18px 30px 30px; padding: 12px 12px 18px;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.screenwrap { position: relative; background: #000; border-radius: 8px; padding: 6px; border: 1px solid #000; }
+.screen-slot { position: relative; width: 100%; aspect-ratio: 3 / 2; }
+.k { touch-action: none; display: flex; align-items: center; justify-content: center; background: var(--key); color: var(--kink);
+  border: 1px solid #0e1214; box-shadow: 0 2px 0 #0e1214; font-weight: 700; letter-spacing: .02em; cursor: pointer; }
+.k.on { background: var(--keyhi); transform: translateY(1px); box-shadow: none; }
+.shoulders { display: flex; justify-content: space-between; margin: 14px 2px 0; }
+.sh { width: 84px; height: 34px; border-radius: 8px; font-size: 14px; }
+.pad { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: center; gap: 10px; margin-top: 14px; padding: 0 4px; touch-action: none; }
+.dpad { position: relative; width: min(150px, 100%); aspect-ratio: 1; justify-self: start; touch-action: none; }
+.dpad .arm { position: absolute; background: var(--key); border: 1px solid #0e1214; box-shadow: 0 2px 0 #0e1214; }
+.dpad .h { left: 0; right: 0; top: 33.33%; height: 33.34%; border-radius: 8px; }
+.dpad .v { top: 0; bottom: 0; left: 33.33%; width: 33.34%; border-radius: 8px; }
+.dpad .hub { position: absolute; left: 33.33%; top: 33.33%; width: 33.34%; height: 33.34%; background: var(--key); }
+.dpad .dir { position: absolute; width: 33.34%; height: 33.34%; display: flex; align-items: center; justify-content: center; color: var(--dim); font-size: 14px; pointer-events: none; }
+.dpad .dir.on { color: var(--kholo); }
+.d-up { left: 33.33%; top: 0; } .d-down { left: 33.33%; bottom: 0; } .d-left { left: 0; top: 33.33%; } .d-right { right: 0; top: 33.33%; }
+.face { position: relative; width: min(160px, 100%); aspect-ratio: 1; justify-self: end; }
+.face .k { position: absolute; width: 35%; height: 35%; border-radius: 50%; font-size: 18px; }
+.f-x { left: 32.5%; top: 0; } .f-b { left: 32.5%; bottom: 0; } .f-y { left: 0; top: 32.5%; } .f-a { right: 0; top: 32.5%; }
+.sys { display: flex; justify-content: center; gap: 14px; margin-top: 18px; }
+.sys .k { height: 30px; padding: 0 14px; border-radius: 15px; font-size: 12px; font-weight: 600; color: var(--dim); }
+
+/* 機身填滿整個畫面（口袋用）：螢幕吃掉按鍵以外的高度 */
+.device.fill { width: min(100%, 460px); height: 100%; display: flex; flex-direction: column; }
+.device.fill .screenwrap { flex: 1; min-height: 0; }
+.device.fill .screen-slot { aspect-ratio: auto; height: 100%; }
+
+/* Delta 外觀：底層收觸控、墊氛圍光；螢幕在中間；機身圖蓋最上面（螢幕那塊透明、不擋手指） */
+.skin { position: fixed; inset: 0; z-index: 5; overflow: hidden; touch-action: none; background: #000; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.skinimg { position: fixed; z-index: 7; pointer-events: none; -webkit-user-drag: none; user-select: none; }
+#skinclip { position: absolute; overflow: hidden; pointer-events: none; }
+#skinglow { position: absolute; pointer-events: none; }
+
+/* 選單：蓋在螢幕上，全息風（跟掌機的選單一樣），字照螢幕寬縮放 */
+.hm { position: absolute; inset: 0; z-index: 70; display: flex; flex-direction: column; background: rgba(3,10,14,.92); color: #e8f8ff;
+  font-size: clamp(10px, calc(var(--sw, 330px) / 27), 18px); line-height: 1.32; padding: .55em .8em; touch-action: none; user-select: none; -webkit-user-select: none; }
+.hm-head { display: flex; justify-content: space-between; align-items: baseline; gap: .6em; padding-bottom: .3em; border-bottom: 1px solid rgba(159,231,255,.26); }
+.hm-head span { font-size: .72em; color: rgba(159,231,255,.66); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hm-list { flex: 1; overflow: hidden; padding: .2em 0; }
+.hm-row { display: flex; justify-content: space-between; align-items: center; padding: .12em .5em; border-left: 3px solid transparent; cursor: pointer; }
+.hm-row.on { background: rgba(159,231,255,.16); border-left-color: #9fe7ff; color: #fff; }
+.hm-row small { margin-left: .5em; font-size: .72em; color: rgba(159,231,255,.66); }
+.hm-row em { font-style: normal; color: #9fe7ff; display: flex; align-items: center; gap: .2em; white-space: nowrap; }
+.hm-row em i { font-style: normal; padding: 0 .35em; opacity: .55; }
+.hm-row.on em i { opacity: 1; }
+.hm-foot { display: flex; justify-content: space-between; gap: 1em; font-size: .66em; color: rgba(159,231,255,.66); border-top: 1px solid rgba(159,231,255,.26); padding-top: .25em; }
+.hm-foot i { font-style: normal; color: rgba(159,231,255,.45); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 控制器收起來時，叫回來的小鈕 */
+.pk-fab { position: fixed; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); z-index: 80; width: 44px; height: 44px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; background: rgba(8,22,28,.78); border: 1px solid rgba(159,231,255,.4); color: #9fe7ff;
+  cursor: pointer; opacity: .7; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.pk-fab:active { opacity: 1; }
+.pk-fab svg { width: 24px; height: 24px; }

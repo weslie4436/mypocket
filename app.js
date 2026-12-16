@@ -1,17 +1,18 @@
 // 口袋門面外殼：換頁（網址 # 的 v＝畫面）、頂列連線狀態、底部播放中、鑰匙。
 // 整個門面是單頁：離開音樂頁歌不能停，所以只有進遊戲（play.html）才整頁跳轉。
-import { $, esc, toast, go, hashParams, wait } from './ui.js?v=2612161841';
-import { sfx } from './sfx.js?v=2612161841';
-import { vault, startPing } from './vault.js?v=2612161841';
-import { player } from './player.js?v=2612161841';
-import { library } from './library.js?v=2612161841';
-import * as home from './home.js?v=2612161841';
-import * as music from './music.js?v=2612161841';
-import * as games from './games.js?v=2612161841';
-import * as settings from './settings.js?v=2612161841';
-import * as books from './books.js?v=2612161841';
-import * as reader from './reader.js?v=2612161841';
-import * as videos from './videos.js?v=2612161841';
+import { $, esc, toast, go, hashParams, wait } from './ui.js?v=2612161934';
+import { sfx } from './sfx.js?v=2612161934';
+import { vault, startPing } from './vault.js?v=2612161934';
+import { player } from './player.js?v=2612161934';
+import { library } from './library.js?v=2612161934';
+import * as home from './home.js?v=2612161934';
+import * as music from './music.js?v=2612161934';
+import * as games from './games.js?v=2612161934';
+import * as settings from './settings.js?v=2612161934';
+import * as books from './books.js?v=2612161934';
+import * as reader from './reader.js?v=2612161934';
+import * as videos from './videos.js?v=2612161934';
+import { mountPocketPad } from './pocket_pad.js?v=2612161934';
 
 const VIEWS = {
   home: { title: '口袋', mount: (el, o) => home.mount(el, o) },
@@ -33,6 +34,8 @@ function mountBase(el) {
   return () => {};
 }
 
+// 整個口袋收進掌機（外觀跟 GBA 頁同一套），全部用按鍵操作；閱讀、影片這類可以收起控制器改用觸控
+let pocket = null;
 let unmount = null;
 let firstHome = true;
 function render() {
@@ -56,6 +59,7 @@ function render() {
   }
   renderMini();
   if (v === 'music' || v === 'player') library.load('music');
+  pocket?.viewChanged();
 }
 window.addEventListener('hashchange', render);
 
@@ -127,12 +131,20 @@ player.restoreLocal();
 if (library.music) player.setLibrary(library.music.tracks);
 player.mediaSession();
 renderLink();
+pocket = mountPocketPad({
+  app: $('app'),
+  view: () => $('app').dataset.view,
+  go, sfx, toast,
+  togglePlay: () => player.toggle(),
+  nowPlaying: () => player.current?.title || '',
+});
+window.__pocket = pocket; // 測試用
 render();
 if (vault.key) {
   startPing();
-  vault.ensureTicket().then(() => { renderMini(); player.mediaSession(); }).catch(() => {});
+  vault.ensureTicket().then(() => { renderMini(); player.mediaSession(); pocket.loadSkins(); }).catch(() => {});
   library.load('music').then(() => player.restoreHome());
 }
 
 // ?selftest：自動測音樂流程（cairn/PLAN.md 階段 2 驗收）
-if (new URLSearchParams(location.search).has('selftest')) import('./selftest.js?v=2612161841').then((m) => m.run());
+if (new URLSearchParams(location.search).has('selftest')) import('./selftest.js?v=2612161934').then((m) => m.run());
