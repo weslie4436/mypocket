@@ -1,1 +1,1 @@
-window.VAULT_ORIGIN = "";
+window.VAULT_ORIGIN = "https://bee-atlantic-belkin-elite.trycloudflare.com";
