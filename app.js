@@ -1,18 +1,18 @@
 // 口袋門面外殼：換頁（網址 # 的 v＝畫面）、頂列連線狀態、底部播放中、鑰匙。
 // 整個門面是單頁：離開音樂頁歌不能停，所以只有進遊戲（play.html）才整頁跳轉。
-import { $, esc, toast, go, hashParams, wait } from './ui.js?v=2612162121';
-import { sfx } from './sfx.js?v=2612162121';
-import { vault, startPing } from './vault.js?v=2612162121';
-import { player } from './player.js?v=2612162121';
-import { library } from './library.js?v=2612162121';
-import * as home from './home.js?v=2612162121';
-import * as music from './music.js?v=2612162121';
-import * as games from './games.js?v=2612162121';
-import * as settings from './settings.js?v=2612162121';
-import * as books from './books.js?v=2612162121';
-import * as reader from './reader.js?v=2612162121';
-import * as videos from './videos.js?v=2612162121';
-import { mountPocketPad } from './pocket_pad.js?v=2612162121';
+import { $, esc, toast, go, hashParams, wait } from './ui.js?v=2612162126';
+import { sfx } from './sfx.js?v=2612162126';
+import { vault, startPing } from './vault.js?v=2612162126';
+import { player } from './player.js?v=2612162126';
+import { library } from './library.js?v=2612162126';
+import * as home from './home.js?v=2612162126';
+import * as music from './music.js?v=2612162126';
+import * as games from './games.js?v=2612162126';
+import * as settings from './settings.js?v=2612162126';
+import * as books from './books.js?v=2612162126';
+import * as reader from './reader.js?v=2612162126';
+import * as videos from './videos.js?v=2612162126';
+import { mountPocketPad } from './pocket_pad.js?v=2612162126';
 
 const VIEWS = {
   home: { title: '口袋', mount: (el, o) => home.mount(el, o) },
@@ -146,5 +146,22 @@ if (vault.key) {
   library.load('music').then(() => player.restoreHome());
 }
 
+// 首頁會被瀏覽器暫存（GitHub Pages 給 10 分鐘，iPhone 重開分頁常拿舊的）：
+// 開啟、回到畫面時跳過暫存問一次最新版號，不一樣就換新的。正在播歌不打斷；同一版只試一次。
+async function checkUpdate() {
+  if (document.visibilityState !== 'visible' || player.playing) return;
+  try {
+    const html = await (await fetch('./index.html', { cache: 'no-store' })).text();
+    const next = html.match(/app\.js\?v=(\d+)/)?.[1];
+    const now = new URL(import.meta.url).searchParams.get('v');
+    if (!next || next === now || player.playing || sessionStorage.getItem('mypocket.updated') === next) return;
+    sessionStorage.setItem('mypocket.updated', next);
+    location.replace(`${location.pathname}?u=${next}${location.hash}`);
+  } catch { /* 沒網路就照舊版用 */ }
+}
+checkUpdate();
+document.addEventListener('visibilitychange', checkUpdate);
+window.addEventListener('pageshow', (e) => { if (e.persisted) checkUpdate(); });
+
 // ?selftest：自動測音樂流程（cairn/PLAN.md 階段 2 驗收）
-if (new URLSearchParams(location.search).has('selftest')) import('./selftest.js?v=2612162121').then((m) => m.run());
+if (new URLSearchParams(location.search).has('selftest')) import('./selftest.js?v=2612162126').then((m) => m.run());
