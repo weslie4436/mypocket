@@ -43,7 +43,7 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 .bar::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 0; height: 1px; background: var(--holo-line); }
 .back { display: flex; align-items: center; gap: 4px; height: 44px; padding-right: 8px; color: var(--holo); font-size: 16px; }
 .back i { width: 11px; height: 11px; border: 0 solid var(--holo); border-left-width: 2px; border-bottom-width: 2px; transform: rotate(45deg); margin-left: 4px; }
-.app[data-view="home"] .back { visibility: hidden; }
+.app[data-view="home"] .back { display: none; } /* 不佔位，標題才不會被「家裡在線」擠掉 */
 .title { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; font-size: 18px; font-weight: 700; letter-spacing: .08em; white-space: nowrap; overflow: hidden; }
 .title .code { font-size: 11px; color: var(--holo-3); font-weight: 400; }
 .app:not([data-view="home"]) .title .code { display: none; }

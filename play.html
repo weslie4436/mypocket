@@ -6,23 +6,24 @@
   <meta name="theme-color" content="#04080b">
   <title>GBA</title>
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
-  <link rel="stylesheet" href="./pocket_shell.css?v=2612170037">
+  <link rel="stylesheet" href="./pocket_shell.css?v=2612170129">
   <style>
     :root { --holo: #9fe7ff; --holo-2: rgba(159,231,255,.66); --line: rgba(159,231,255,.26); --inv: #c6eef3; --ink: #08161a; --amber: #e8b040; --red: #ff8a7a; }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body { height: 100%; background: #04080b; color: #e8f8ff; font: 16px/1.5 -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; overflow: hidden; overscroll-behavior: none; }
-    .top { position: fixed; left: 0; right: 0; top: 0; z-index: 10; height: calc(env(safe-area-inset-top) + 44px); padding: env(safe-area-inset-top) 10px 0;
-      display: flex; align-items: center; gap: 8px; background: rgba(4,8,11,.92); border-bottom: 1px solid var(--line); }
-    .top button { font: inherit; background: none; border: 0; color: var(--holo); min-height: 40px; padding: 0 8px; cursor: pointer; }
-    .top h1 { flex: 1; min-width: 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .sync { font-size: 12px; color: var(--holo-2); white-space: nowrap; }
-    .sync.bad { color: var(--red); }
-    .sync.ok { color: #7dffb0; }
-    /* 機身（含選單）在 pocket_shell.css；這裡只排頂列下面那塊能捲動的區域 */
-    .stage { position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 44px); bottom: 0; overflow-y: auto; overscroll-behavior: none; }
-    .stage main { max-width: 460px; margin: 0 auto; padding: 10px 10px calc(env(safe-area-inset-bottom) + 14px); }
+    /* 機身（含選單）在 pocket_shell.css。大小跟口袋主畫面同一套（app.css 的 .pk-stage），進出遊戲不會跳尺寸 */
+    .stage { position: fixed; inset: 0; z-index: 4; display: flex; justify-content: center; overscroll-behavior: none;
+      padding: calc(env(safe-area-inset-top, 0px) + 6px) 8px calc(env(safe-area-inset-bottom, 0px) + 8px); }
+    /* 橫拿太矮擺不下整台：改成能捲動 */
+    @media (orientation: landscape) and (max-height: 559px) {
+      .stage { display: block; overflow-y: auto; }
+      .stage .device.fill { height: auto; margin: 0 auto; display: block; }
+      .stage .device.fill .screen-slot { height: auto; aspect-ratio: 3 / 2; }
+    }
     .screen { position: fixed; z-index: 6; }
-    #game { position: absolute; inset: 0; background: #05090c; border-radius: 3px; overflow: hidden; }
+    /* 掌機螢幕比 GBA 高：遊戲維持 3:2 擺正中間（!important 是蓋掉模擬器自己給的滿版高度） */
+    .screen { background: #000; }
+    #game { position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: auto 0; width: 100% !important; height: auto !important; aspect-ratio: 3 / 2; max-height: 100%; border-radius: 3px; overflow: hidden; }
     /* 模擬器自己的選單鈕、選單列收起來：選單一律用機身的 MENU（照掌機，全部用按鍵操作） */
     #game .ejs_virtualGamepad_open, #game .ejs_menu_bar { display: none !important; }
     .msg { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; z-index: 8; background: rgba(4,8,11,.88); }
@@ -41,14 +42,9 @@
   </style>
 </head>
 <body>
-  <header class="top" id="top">
-    <button id="back" type="button">‹ 返回</button>
-    <h1 id="name">GBA</h1>
-    <span class="sync" id="sync"></span>
-  </header>
   <div class="stage" id="stage"></div>
   <div class="screen" id="screen"><div id="game"></div><div class="hm" id="hm" hidden></div></div>
-  <div class="msg" id="msg"><p id="msgtext">準備中…</p></div>
+  <div class="msg" id="msg"><p id="msgtext">準備中…</p><button class="btn" id="back" type="button">回遊戲清單</button></div>
   <div class="sheet-bd" id="bd" hidden></div>
   <div class="sheet" id="sheet" hidden></div>
   <div class="toast" id="toast"></div>
@@ -57,11 +53,11 @@
   <script type="module">
     // 模擬器：EmulatorJS（GPL-3.0）＋ mGBA 核心（MPL-2.0），檔案放在 ejs/（cairn/PLAN.md D5）。
     // 存檔以家裡為準（D6）：開遊戲時用家裡那份；遊戲一存檔就上傳；家裡比較新就問要用哪份。
-    import { vault } from './vault.js?v=2612170037';
-    import { createShell } from './gba_shell.js?v=2612170037';
-    import { deviceHTML } from './pocket_shell.js?v=2612170037';
+    import { vault } from './vault.js?v=2612170129';
+    import { createShell } from './gba_shell.js?v=2612170129';
+    import { deviceHTML } from './pocket_shell.js?v=2612170129';
     const $ = (id) => document.getElementById(id);
-    $('stage').innerHTML = `<main>${deviceHTML()}</main>`;
+    $('stage').innerHTML = deviceHTML(true);
     const hp = new URLSearchParams(location.hash.slice(1));
     const id = hp.get('id') || new URLSearchParams(location.search).get('id') || '';
     const SYNC = `mypocket.sync.${id}`;
@@ -70,7 +66,8 @@
     const saveSync = () => localStorage.setItem(SYNC, JSON.stringify(sync));
     let toastT;
     const toast = (m, bad) => { const t = $('toast'); t.textContent = m; t.style.color = bad ? 'var(--red)' : ''; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); };
-    const status = (m, cls = '') => { $('sync').textContent = m; $('sync').className = `sync ${cls}`; };
+    let syncText = ''; // 存檔狀態：顯示在 MENU 選單；出問題才另外跳提示
+    const status = (m, cls = '') => { syncText = m; document.body.dataset.sync = m; if (cls === 'bad') toast(m, true); };
     // 即時存檔：存到家裡（換手機也接得回來）；選單、模擬器選單都走這裡
     async function saveState(state) {
       status('即時存檔上傳中…');
@@ -93,7 +90,7 @@
       quickLoad: () => loadState(),
       exit: () => goBack(),
       toast: (m) => toast(m),
-      statusText: () => $('sync').textContent || '',
+      statusText: () => syncText,
     } });
     window.__shell = shell; // 測試用
     const fail = (m) => { $('msg').hidden = false; $('msg').innerHTML = `<p>${m}</p><button class="btn" onclick="location.href='${homeUrl}'">回遊戲清單</button>`; };
@@ -189,7 +186,6 @@
       const idx = await vault.api('/api/games/index');
       const g = idx.games.find((x) => x.id === id);
       if (!g) return fail('家裡沒有這款遊戲');
-      $('name').textContent = g.name;
       document.title = g.name;
       $('msgtext').textContent = '讀取家裡的存檔…';
       const home = await homeSave('sram');
@@ -207,19 +203,21 @@
         EJS_language: 'zh-TW',
         EJS_color: '#9fe7ff',
         EJS_backgroundColor: '#04080b',
-        EJS_startButtonName: '開始',
-        EJS_alignStartButton: 'center',
+        EJS_startOnLoaded: true, // 不用按「開始」
         EJS_threads: false,
         EJS_CacheLimit: 0,
         EJS_defaultOptions: { 'save-save-interval': '30', 'virtual-gamepad': 'disabled' }, // 觸控按鍵用下面自己的那套
         EJS_Buttons: { netplay: false, cheat: false, saveSavFiles: false, loadSavFiles: false, exitEmulation: false },
       });
+      // iOS 要等手指碰過才給聲音：模擬器原本會蓋一塊「點一下繼續」，拿掉；第一次按任何鍵就開聲音
+      window.EJS_ready = () => { window.EJS_emulator.checkStarted = () => {}; };
       // 即時存檔：存到家裡（換手機也接得回來）
       window.EJS_onSaveState = ({ state }) => saveState(state);
       window.EJS_onLoadState = () => loadState();
       window.EJS_onGameStart = async () => {
         const emu = window.EJS_emulator;
         emu.toggleVirtualGamepad?.(false);
+        setTimeout(() => { if (audioContexts.some((c) => c.state === 'suspended')) toast('按任一鍵開聲音'); }, 800);
         const gm = emu.gameManager;
         const path = gm.getSaveFilePath();
         const local = gm.FS.analyzePath(path).exists ? gm.FS.readFile(path) : null;
@@ -252,7 +250,7 @@
         return getCtx.call(this, type, opts);
       };
       const s = document.createElement('script');
-      s.src = './ejs/loader.js?v=2612170037';
+      s.src = './ejs/loader.js?v=2612170129';
       document.body.appendChild(s);
     }
 
@@ -263,6 +261,15 @@
       try { const data = emu.gameManager.getSaveFile(true); if (data) await queueUpload(data); } catch { /* 遊戲沒有存檔 */ }
     }
     $('back').onclick = () => goBack();
+    // 模擬器開的音訊環境記下來，手指或鍵盤一動就叫醒
+    const audioContexts = [];
+    for (const name of ['AudioContext', 'webkitAudioContext']) {
+      const Real = window[name];
+      if (Real) window[name] = class extends Real { constructor(...a) { super(...a); audioContexts.push(this); } };
+    }
+    for (const ev of ['touchend', 'pointerup', 'keydown']) {
+      window.addEventListener(ev, () => { for (const c of audioContexts) if (c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {}); }, true);
+    }
     async function goBack() {
       $('back').disabled = true;
       status('存檔中…');
