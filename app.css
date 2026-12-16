@@ -189,6 +189,9 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 .row .cv { flex: none; width: 48px; height: 48px; background: rgba(120,210,255,.08) center/cover no-repeat; border: 1px solid var(--holo-line); }
 .row .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .row .tx b { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .tx b.song { display: flex; align-items: center; } /* 歌名太長只截歌名，「詞」標籤留著 */
+.row .tx b.song i { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-style: normal; }
+.row .tx b.song .lrc { flex: none; }
 .row .tx small { font-size: 13px; color: var(--holo-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row .du { flex: none; font-family: var(--mono); font-size: 12px; color: var(--holo-3); }
 .row .no { flex: none; width: 24px; font-family: var(--mono); font-size: 13px; color: var(--holo-3); text-align: right; }
@@ -488,6 +491,9 @@ html:not(.pk-on) #bpad .i-in { display: block; }
 .pk-on .app { --sat: 0px; --sab: 0px; }
 /* 按鍵游標：青色框＋內側墨色隔線，疊在反白按鈕和深色底上都看得到 */
 .pk-focus { outline: 3px solid var(--holo) !important; outline-offset: -3px; box-shadow: inset 0 0 0 5px var(--ink), 0 0 14px rgba(159,231,255,.8); }
+/* 游標到反白的播放條上：整條外面發亮，停在哪顆鍵用淡淡的底色（不畫黑框） */
+.mini:has(.pk-focus) { outline: 3px solid var(--holo); outline-offset: 0; box-shadow: 0 0 18px 4px rgba(159,231,255,.8); }
+.mini .pk-focus { outline: none !important; box-shadow: none; background-color: rgba(8,22,26,.2); }
 /* 控制器收起時，下緣讓出一條給叫回來的箭頭。閱讀、看影片是滿版：箭頭只跟著工具列一起出現 */
 .pk-handle-on .app:not([data-view="read"]):not([data-view="watch"]) { --sab: calc(max(env(safe-area-inset-bottom, 0px), 8px) + 30px); }
 /* 箭頭後面墊一段漸層，捲動的清單不會從箭頭底下透出來 */
