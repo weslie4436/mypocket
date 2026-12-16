@@ -1,5 +1,5 @@
 // 曲庫與遊戲庫：先用這台裝置上的快取馬上畫出來，再向家裡要新的（version 沒變就不動）。
-import { vault } from './vault.js';
+import { vault } from './vault.js?v=2612161617';
 
 const listeners = new Set();
 function cached(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } }

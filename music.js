@@ -1,10 +1,10 @@
 // 音樂：清單（歌曲／專輯／歌手）與播放頁。播放本身在 player.js，離開這頁歌也不停。
-import { sfx } from './sfx.js';
-import { $, esc, fmtTime, toast, go } from './ui.js';
-import { vault } from './vault.js';
-import { player } from './player.js';
-import { library } from './library.js';
-import { parseLrc, rowAt } from './lyrics.js';
+import { sfx } from './sfx.js?v=2612161617';
+import { $, esc, fmtTime, toast, go } from './ui.js?v=2612161617';
+import { vault } from './vault.js?v=2612161617';
+import { player } from './player.js?v=2612161617';
+import { library } from './library.js?v=2612161617';
+import { parseLrc, rowAt } from './lyrics.js?v=2612161617';
 
 const ui = { tab: 'songs', group: null, q: '', scroll: {} }; // 留在記憶體：回到音樂頁還在原地
 const coll = new Intl.Collator('zh-Hant-TW');
@@ -113,7 +113,7 @@ export function mountList(el) {
     }
     if (row) {
       sfx.select();
-      if (player.current && player.current.id === row.dataset.id) { go('player'); return; }
+      if (player.current && player.current.id === row.dataset.id) { if (!player.playing) player.toggle(); go('player'); return; }
       player.playList(ids, row.dataset.id);
     }
   });

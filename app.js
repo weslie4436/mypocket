@@ -1,14 +1,14 @@
 // 口袋門面外殼：換頁（網址 # 的 v＝畫面）、頂列連線狀態、底部播放中、鑰匙。
 // 整個門面是單頁：離開音樂頁歌不能停，所以只有進遊戲（play.html）才整頁跳轉。
-import { $, esc, toast, go, hashParams, wait } from './ui.js';
-import { sfx } from './sfx.js';
-import { vault, startPing } from './vault.js';
-import { player } from './player.js';
-import { library } from './library.js';
-import * as home from './home.js';
-import * as music from './music.js';
-import * as games from './games.js';
-import * as settings from './settings.js';
+import { $, esc, toast, go, hashParams, wait } from './ui.js?v=2612161617';
+import { sfx } from './sfx.js?v=2612161617';
+import { vault, startPing } from './vault.js?v=2612161617';
+import { player } from './player.js?v=2612161617';
+import { library } from './library.js?v=2612161617';
+import * as home from './home.js?v=2612161617';
+import * as music from './music.js?v=2612161617';
+import * as games from './games.js?v=2612161617';
+import * as settings from './settings.js?v=2612161617';
 
 const VIEWS = {
   home: { title: '口袋', mount: (el, o) => home.mount(el, o) },
@@ -126,4 +126,4 @@ if (vault.key) {
 }
 
 // ?selftest：自動測音樂流程（cairn/PLAN.md 階段 2 驗收）
-if (new URLSearchParams(location.search).has('selftest')) import('./selftest.js?v=1').then((m) => m.run());
+if (new URLSearchParams(location.search).has('selftest')) import('./selftest.js?v=2612161617').then((m) => m.run());

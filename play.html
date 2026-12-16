@@ -49,7 +49,7 @@
   <script type="module">
     // 模擬器：EmulatorJS（GPL-3.0）＋ mGBA 核心（MPL-2.0），檔案放在 ejs/（cairn/PLAN.md D5）。
     // 存檔以家裡為準（D6）：開遊戲時用家裡那份；遊戲一存檔就上傳；家裡比較新就問要用哪份。
-    import { vault } from './vault.js?v=1';
+    import { vault } from './vault.js?v=2612161617';
     const $ = (id) => document.getElementById(id);
     const hp = new URLSearchParams(location.hash.slice(1));
     const id = hp.get('id') || new URLSearchParams(location.search).get('id') || '';
@@ -223,7 +223,7 @@
         } else { blankPending = true; status('還沒有存檔'); }
       };
       const s = document.createElement('script');
-      s.src = './ejs/loader.js?v=1';
+      s.src = './ejs/loader.js?v=2612161617';
       document.body.appendChild(s);
     }
 
