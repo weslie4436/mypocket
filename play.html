@@ -17,7 +17,48 @@
     .sync { font-size: 12px; color: var(--holo-2); white-space: nowrap; }
     .sync.bad { color: var(--red); }
     .sync.ok { color: #7dffb0; }
-    #game { position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 44px); bottom: 0; }
+    /* 版面：上面是遊戲畫面（GBA 3:2），下面是按鍵面板；橫拿時畫面在中間、按鍵分到兩旁 */
+    :root { --top: calc(env(safe-area-inset-top) + 44px); --gw: 100vw; --gh: calc(100vw * 2 / 3); }
+    #game { position: fixed; left: 0; top: var(--top); width: var(--gw); height: var(--gh); }
+    /* 按鍵照掌機預覽版（F:\RG35XXSP\tools\web_shell.html）：深灰機身、按鍵有厚度、按下會沉 */
+    .pad { --body: #1b2024; --edge: #2a3137; --key: #2f363c; --keyhi: #3c454c; --kink: #d9e4ea; --dim: #8a9aa4;
+      position: fixed; left: 0; right: 0; top: calc(var(--top) + var(--gh)); bottom: 0; z-index: 4;
+      padding: 10px 10px calc(env(safe-area-inset-bottom) + 10px); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .pad[hidden] { display: none !important; }
+    .device { height: 100%; background: var(--body); border: 1px solid var(--edge); border-radius: 18px 18px 30px 30px;
+      padding: 14px 14px 16px; display: grid; grid-template-rows: auto 1fr auto; gap: 8px; }
+    .k { touch-action: none; display: flex; align-items: center; justify-content: center; background: var(--key); color: var(--kink);
+      border: 1px solid #0e1214; box-shadow: 0 2px 0 #0e1214; font-weight: 700; letter-spacing: .02em; cursor: pointer; }
+    .k.on { background: var(--keyhi); transform: translateY(1px); box-shadow: none; }
+    .shoulders { display: flex; justify-content: space-between; }
+    .sh { width: 30%; max-width: 120px; height: 38px; border-radius: 8px; font-size: 15px; }
+    .mid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: center; gap: 10px; min-height: 0; }
+    .dpad { --s: min(165px, 100%, 30vh); position: relative; width: var(--s); height: var(--s); justify-self: start; touch-action: none; }
+    .dpad .arm { position: absolute; background: var(--key); border: 1px solid #0e1214; box-shadow: 0 2px 0 #0e1214; }
+    .dpad .h { left: 0; right: 0; top: 33.33%; height: 33.34%; border-radius: 8px; }
+    .dpad .v { top: 0; bottom: 0; left: 33.33%; width: 33.34%; border-radius: 8px; }
+    .dpad .hub { position: absolute; left: 33.33%; top: 33.33%; width: 33.34%; height: 33.34%; background: var(--key); }
+    .dpad .dir { position: absolute; width: 33.34%; height: 33.34%; display: flex; align-items: center; justify-content: center; color: var(--dim); font-size: 15px; pointer-events: none; }
+    .dpad .dir.on { color: var(--holo); }
+    .dpad.on-0 .v, .dpad.on-1 .v, .dpad.on-2 .h, .dpad.on-3 .h { background: var(--keyhi); }
+    .d-up { left: 33.33%; top: 0; } .d-down { left: 33.33%; bottom: 0; } .d-left { left: 0; top: 33.33%; } .d-right { right: 0; top: 33.33%; }
+    /* GBA 只有 A、B：斜著排（B 左下、A 右上），跟 GBA 本機一樣 */
+    .face { --s: min(170px, 100%, 31vh); position: relative; width: var(--s); height: var(--s); justify-self: end; }
+    .face .k { position: absolute; width: 44%; height: 44%; border-radius: 50%; font-size: 22px; }
+    .f-a { right: 0; top: 14%; } .f-b { left: 0; bottom: 14%; }
+    .sys { display: flex; justify-content: center; gap: 14px; }
+    .sys .k { height: 32px; padding: 0 16px; border-radius: 16px; font-size: 12px; font-weight: 600; color: var(--dim); }
+    @media (orientation: landscape) {
+      :root { --gh: calc(100vh - var(--top) - env(safe-area-inset-bottom)); --gw: min(100vw - 2 * 190px, var(--gh) * 3 / 2); }
+      #game { left: calc((100vw - var(--gw)) / 2); }
+      .pad { top: var(--top); padding: 8px max(8px, env(safe-area-inset-left)) calc(env(safe-area-inset-bottom) + 8px) max(8px, env(safe-area-inset-right)); background: none; pointer-events: none; z-index: 4; }
+      .device { background: none; border: 0; padding: 0; grid-template-rows: auto 1fr auto; }
+      .device > * { pointer-events: auto; }
+      .mid { grid-template-columns: 180px 1fr 180px; } .mid::after { content: ''; order: 2; }
+      .dpad { --s: min(160px, 46vh); justify-self: center; order: 1; } .face { --s: min(165px, 48vh); justify-self: center; order: 3; }
+      .shoulders { padding: 0 10px; } .sh { width: 150px; }
+      .sys { justify-content: space-between; padding: 0 40px; }
+    }
     .msg { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; z-index: 5; }
     .msg p { color: var(--holo-2); }
     .btn { font: inherit; min-height: 46px; padding: 0 18px; border: 1px solid var(--line); background: rgba(120,210,255,.05); color: var(--holo); cursor: pointer; }
@@ -40,6 +81,19 @@
     <span class="sync" id="sync"></span>
   </header>
   <div id="game"></div>
+  <div class="pad" id="pad" hidden>
+    <div class="device">
+      <div class="shoulders"><div class="k sh" data-b="10">L</div><div class="k sh" data-b="11">R</div></div>
+      <div class="mid">
+        <div class="dpad" id="dpad">
+          <div class="arm h"></div><div class="arm v"></div><div class="hub"></div>
+          <div class="dir d-up">▲</div><div class="dir d-down">▼</div><div class="dir d-left">◀</div><div class="dir d-right">▶</div>
+        </div>
+        <div class="face"><div class="k f-b" data-b="0">B</div><div class="k f-a" data-b="8">A</div></div>
+      </div>
+      <div class="sys"><div class="k" data-b="2">SELECT</div><div class="k" data-b="3">START</div></div>
+    </div>
+  </div>
   <div class="msg" id="msg"><p id="msgtext">準備中…</p></div>
   <div class="sheet-bd" id="bd" hidden></div>
   <div class="sheet" id="sheet" hidden></div>
@@ -49,7 +103,7 @@
   <script type="module">
     // 模擬器：EmulatorJS（GPL-3.0）＋ mGBA 核心（MPL-2.0），檔案放在 ejs/（cairn/PLAN.md D5）。
     // 存檔以家裡為準（D6）：開遊戲時用家裡那份；遊戲一存檔就上傳；家裡比較新就問要用哪份。
-    import { vault } from './vault.js?v=2612161733';
+    import { vault } from './vault.js?v=2612161738';
     const $ = (id) => document.getElementById(id);
     const hp = new URLSearchParams(location.hash.slice(1));
     const id = hp.get('id') || new URLSearchParams(location.search).get('id') || '';
@@ -175,7 +229,7 @@
         EJS_alignStartButton: 'center',
         EJS_threads: false,
         EJS_CacheLimit: 0,
-        EJS_defaultOptions: { 'save-save-interval': '30' },
+        EJS_defaultOptions: { 'save-save-interval': '30', 'virtual-gamepad': 'disabled' }, // 觸控按鍵用下面自己的那套
         EJS_Buttons: { netplay: false, cheat: false, saveSavFiles: false, loadSavFiles: false, exitEmulation: false },
       });
       // 即時存檔：存到家裡（換手機也接得回來）
@@ -197,6 +251,8 @@
       };
       window.EJS_onGameStart = async () => {
         const emu = window.EJS_emulator;
+        emu.toggleVirtualGamepad?.(false);
+        $('pad').hidden = false;
         const gm = emu.gameManager;
         const path = gm.getSaveFilePath();
         const local = gm.FS.analyzePath(path).exists ? gm.FS.readFile(path) : null;
@@ -223,9 +279,51 @@
         } else { blankPending = true; status('還沒有存檔'); }
       };
       const s = document.createElement('script');
-      s.src = './ejs/loader.js?v=2612161733';
+      s.src = './ejs/loader.js?v=2612161738';
       document.body.appendChild(s);
     }
+
+    // ---------- 觸控按鍵（照掌機預覽版）：每根手指各自追蹤，可以同時按 ----------
+    // EmulatorJS 的按鍵編號：B 0、SELECT 2、START 3、上下左右 4–7、A 8、L 10、R 11
+    function press(b, down) { const gm = window.EJS_emulator?.gameManager; if (gm) gm.simulateInput(0, b, down ? 1 : 0); }
+    const buzz = () => { if (navigator.vibrate) navigator.vibrate(8); };
+    document.querySelectorAll('.pad .k[data-b]').forEach((el) => {
+      const b = +el.dataset.b, ids = new Set();
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); el.setPointerCapture(e.pointerId);
+        if (!ids.size) { press(b, true); el.classList.add('on'); buzz(); }
+        ids.add(e.pointerId);
+      });
+      const up = (e) => { if (ids.delete(e.pointerId) && !ids.size) { press(b, false); el.classList.remove('on'); } };
+      el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
+    });
+    // 十字鍵：手指在上面滑會換方向；斜方向（約 ±22°）會同時按兩個
+    {
+      const dpad = $('dpad'), dirs = dpad.querySelectorAll('.dir'), held = [false, false, false, false];
+      let pid = null;
+      const set = (want) => {
+        let changed = false;
+        want.forEach((on, d) => {
+          if (on === held[d]) return;
+          held[d] = on; changed = true;
+          press(4 + d, on); dirs[d].classList.toggle('on', on); dpad.classList.toggle(`on-${d}`, on);
+        });
+        if (changed && want.some(Boolean)) buzz();
+      };
+      const at = (e) => {
+        const r = dpad.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+        if (Math.hypot(x, y) < r.width * 0.09) return held.slice(); // 正中間：維持原方向
+        const ax = Math.abs(x), ay = Math.abs(y), k = 0.414; // tan 22.5°
+        const hz = ax > ay * k, vt = ay > ax * k;
+        return [vt && y < 0, vt && y > 0, hz && x < 0, hz && x > 0];
+      };
+      dpad.addEventListener('pointerdown', (e) => { e.preventDefault(); if (pid !== null) return; pid = e.pointerId; dpad.setPointerCapture(pid); set(at(e)); });
+      dpad.addEventListener('pointermove', (e) => { if (e.pointerId === pid) set(at(e)); });
+      const end = (e) => { if (e.pointerId === pid) { pid = null; set([false, false, false, false]); } };
+      dpad.addEventListener('pointerup', end); dpad.addEventListener('pointercancel', end); dpad.addEventListener('lostpointercapture', end);
+    }
+    $('pad').addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+    $('pad').addEventListener('contextmenu', (e) => e.preventDefault());
 
     // 離開前把電池存檔寫出來再上傳
     async function flush() {
