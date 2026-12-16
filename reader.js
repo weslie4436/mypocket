@@ -1,18 +1,16 @@
 // 閱讀器（#v=read&b=<id>）。照掌機（F:\RG35XXSP\cairn\books.md、launcher/src/booktext.c）搬到手機直拿。
 //
-// 文字書：一段一行的文字，在這台即時排版。
-//   字級小中大；行距 1.72 倍；內文首行縮兩字；標題粗、大一號、左邊一條線、不孤零零留在頁底；圖說小一號、淡色、左邊細線。
-//   內文寬取整數個字並置中；句讀可凸出邊界（hanging-punctuation）、避頭尾（line-break: strict）。
-//   分頁用 CSS 多欄（一欄＝一頁），翻頁＝整排往旁邊移一頁寬。舊頁先收、新頁再推進來（兩頁不疊）。
+// 文字書：一段一行的文字，在這台即時排版，規則照掌機 booktext.c（見下面 textReader 上方的說明）。
+//   一行一行自己斷、自己分頁，只畫目前這一頁。舊頁先收、新頁再推進來（兩頁不疊）。
 //   讀到哪記「第幾個字」：換字級、轉橫拿都不會跑掉。頁首左＝所在章、右＝頁數；底部細線兼進度。
 // 圖頁書（漫畫）：右翻書點左邊／往右滑＝下一頁（和 FamiBook 一樣），新頁從翻的方向滑進來。
 //   整頁：整頁縮進螢幕。半頁：填滿螢幕，分兩段看（直拿時是左右兩半、右翻書右半先；橫拿時上下兩半）。
 // 點中間叫出控制列：書架、目錄（文字書）、字級／顯示方式、跳頁。
-import { sfx } from './sfx.js?v=2612161709';
-import { esc, toast, go, hashParams, wait } from './ui.js?v=2612161709';
-import { vault } from './vault.js?v=2612161709';
-import { library } from './library.js?v=2612161709';
-import { progress } from './progress.js?v=2612161709';
+import { sfx } from './sfx.js?v=2612161733';
+import { esc, toast, go, hashParams, wait } from './ui.js?v=2612161733';
+import { vault } from './vault.js?v=2612161733';
+import { library } from './library.js?v=2612161733';
+import { progress } from './progress.js?v=2612161733';
 
 const SIZES = [17, 19, 22];
 const SIZE_NAMES = ['小', '中', '大'];
@@ -96,100 +94,219 @@ function gestures(area, { tap, swipe }) {
 }
 
 // ---------------------------------------------------------------- 文字書
+// 排版照掌機 booktext.c 一條一條搬（不交給瀏覽器斷行，Safari／Chrome 才會一樣、也才會跟掌機一樣整齊）：
+//   中文、全形標點一律一個字寬；英數用字型實際量。內文寬＝整數個字、置中。
+//   英數單字不拆；行尾放不下的句讀（，。」…）凸出邊界一個字；開頭括號（「（《）不留在行尾。
+//   內文首行縮兩字、行距 1.72、段後 0.42 字；標題大 4px、粗、行距 1.6、段前 0.9 段後 0.5、左邊一條線，不孤零零留在頁底；
+//   圖說小 4px、行距 1.6、淡色、左邊細線。分頁：一頁放得下就放，頁頂不留段距。
+//   字型跟掌機同一套（思源黑體），家裡照這本書用到的字切一份小的；拿不到就用系統字（排法不變）。
+const ROT_IS_CLOSE = new Set('，。、；：？！）」』》〉…—·,.);:!?'.split('').map((c) => c.codePointAt(0)));
+const IS_OPEN = new Set('「『（《〈(“‘'.split('').map((c) => c.codePointAt(0)));
+const isWord = (c) => (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c === 39 || c === 45 || c === 37 || c === 46;
+const isWide = (c) => c >= 0x2E80 && !(c >= 0xFF61 && c <= 0xFFDC);
+const FONT = 'PocketBook';
+const FALLBACK = '"PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+const fontCache = new Map(); // 書 id → Promise<boolean>
+
+function loadBookFont(id) {
+  if (!fontCache.has(id)) {
+    fontCache.set(id, (async () => {
+      try {
+        const faces = await Promise.all([['r', '400'], ['b', '700']].map(async ([w, weight]) => {
+          const r = await vault.api(`/api/books/font/${id}?w=${w}`, { raw: true, timeout: 45000 });
+          if (!r.ok) throw new Error('font');
+          const f = new FontFace(FONT, await r.arrayBuffer(), { weight });
+          await f.load();
+          return f;
+        }));
+        // 同名的舊字型（上一本書的）拿掉，換這本的
+        for (const f of [...document.fonts]) if (f.family === FONT || f.family === `"${FONT}"`) document.fonts.delete(f);
+        faces.forEach((f) => document.fonts.add(f));
+        return true;
+      } catch {
+        fontCache.delete(id);
+        return false;
+      }
+    })());
+  }
+  return fontCache.get(id);
+}
+
+// 樣式：0 內文、1 標題、2 圖說（同掌機 style_of）
+function styleOf(st, size) {
+  if (st === 1) { const fs = size + 4; return { fs, bold: true, lh: Math.round(fs * 1.6), before: size * 0.9, after: size * 0.5 }; }
+  if (st === 2) { const fs = size - 4; return { fs, bold: false, lh: Math.round(fs * 1.6), before: size * 0.2, after: size * 0.6 }; }
+  return { fs: size, bold: false, lh: Math.round(size * 1.72), before: 0, after: size * 0.42 };
+}
+
 async function textReader(el, b) {
-  const res = await vault.api(`/api/books/text/${b.id}`, { raw: true, timeout: 60000 });
+  const [res, hasFont] = await Promise.all([
+    vault.api(`/api/books/text/${b.id}`, { raw: true, timeout: 60000 }),
+    Promise.race([loadBookFont(b.id), wait(20000).then(() => false)]),
+  ]);
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || '拿不到這本書的文字');
-  const text = await res.text();
+  const text = (await res.text()).replace(/\r\n?/g, '\n');
+  const family = hasFont ? `${FONT}, ${FALLBACK}` : FALLBACK;
   const ctl = frame(el, b, 'text');
   const { $ } = ctl;
   const body = $('rbody');
+  body.innerHTML = '<div class="rd-anim" id="ranim"><div class="rd-page" id="rpage"></div></div>';
+  const anim = $('ranim');
+  const pageEl = $('rpage');
+  pageEl.style.fontFamily = family;
 
-  // 一段一行 → <p>；記每段在全文的位置（第幾個字）
+  // 段落：一段一行；「# 」標題、「【圖說】」圖說；開頭的空白與全形縮排去掉（排版會自己縮）
   const paras = [];
-  let pos = 0;
-  for (const raw of text.split('\n')) {
-    const start = pos;
-    pos += raw.length + 1;
-    let s = raw.replace(/^[ \t]+/, '');
-    let off = start + (raw.length - s.length);
-    let st = '';
-    if (s.startsWith('# ')) { st = 'h'; s = s.slice(2); off += 2; }
-    else if (s.startsWith('【圖說】')) { st = 'c'; s = s.slice(4); off += 4; }
-    const lead = s.match(/^\u3000+/); // 原文自己的全形縮排去掉（排版會自己縮）
-    if (lead) { s = s.slice(lead[0].length); off += lead[0].length; }
-    s = s.replace(/\s+$/, '');
-    if (s) paras.push({ o: off, s, st });
+  for (let pos = 0; pos < text.length;) {
+    let e = text.indexOf('\n', pos);
+    if (e < 0) e = text.length;
+    let s = pos;
+    while (s < e && (text[s] === ' ' || text[s] === '\t')) s++;
+    let st = 0;
+    if (text.startsWith('# ', s)) { st = 1; s += 2; } else if (text.startsWith('【圖說】', s)) { st = 2; s += 4; }
+    while (s < e && text[s] === '　') s++;
+    let z = e;
+    while (z > s && /\s/.test(text[z - 1])) z--;
+    if (z > s) paras.push({ s, e: z, st });
+    pos = e + 1;
   }
   const LEN = text.length;
-  // 整排欄用捲動（不是 transform）移到那一頁：瀏覽器只畫看得到的那頁，翻頁才快
-  body.innerHTML = `<div class="rd-anim" id="ranim"><div class="rd-scroll" id="rscroll"><div class="rd-flow" id="rflow">${paras.map((p, i) =>
-    `<p${p.st ? ` class="${p.st}"` : ''} data-i="${i}">${esc(p.s)}</p>`).join('')}</div></div></div>`;
-  const flow = $('rflow');
-  const anim = $('ranim');
-  const scroller = $('rscroll');
-  const nodes = [...flow.children];
+
+  // 英數字寬：用畫布量（同一套字型），量過的記起來
+  const ctx = document.createElement('canvas').getContext('2d');
+  const advCache = new Map();
+  function adv(cp, ch, fs, bold) {
+    if (isWide(cp)) return fs;
+    const k = `${bold ? 'b' : 'r'}${fs}|${ch}`;
+    let w = advCache.get(k);
+    if (w === undefined) {
+      ctx.font = `${bold ? 700 : 400} ${fs}px ${family}`;
+      w = ctx.measureText(ch).width || fs / 3;
+      advCache.set(k, w);
+    }
+    return w;
+  }
 
   let size = Math.min(2, Math.max(0, +(localStorage.getItem(SIZE_STORE) ?? 1)));
-  let step = 0, pages = 1, page = 0, heads = [];
+  let lines = [], pageFirst = [0], pages = 1, page = 0, heads = [], X0 = 18, AVAIL = 300;
   const saved = progress.get('book', b.id);
   let anchor = saved && saved.len === LEN ? saved.off : 0; // 目前這頁第一個字
 
-  const colOf = (rect, base) => Math.round((rect.left - base) / step);
-  function charCol(i, ci, base) {
-    const t = nodes[i].firstChild;
-    if (!t) return colOf(nodes[i].getBoundingClientRect(), base);
-    const r = document.createRange();
-    const c = Math.max(0, Math.min(ci, t.length - 1));
-    r.setStart(t, c);
-    r.setEnd(t, c + 1);
-    const rect = r.getClientRects()[0] || r.getBoundingClientRect();
-    return colOf(rect, base);
-  }
-  function paraAt(off) { // 最後一個開頭 <= off 的段
-    let lo = 0, hi = paras.length - 1, best = 0;
-    while (lo <= hi) { const m = (lo + hi) >> 1; if (paras[m].o <= off) { best = m; lo = m + 1; } else hi = m - 1; }
-    return best;
-  }
-  function pageOf(off) {
-    if (!paras.length) return 0;
-    const base = flow.getBoundingClientRect().left;
-    const i = paraAt(off);
-    return Math.min(pages - 1, Math.max(0, charCol(i, off - paras[i].o, base)));
-  }
-  function offOf(pg) { // 這頁第一個字在全文的位置
-    if (!paras.length) return 0;
-    const base = flow.getBoundingClientRect().left;
-    let lo = 0, hi = paras.length - 1, best = 0;
-    while (lo <= hi) { const m = (lo + hi) >> 1; if (charCol(m, 0, base) <= pg) { best = m; lo = m + 1; } else hi = m - 1; }
-    if (charCol(best, 0, base) === pg) return paras[best].o;
-    const n = paras[best].s.length; // 這段從前一頁接過來：找這頁的第一個字
-    let a = 0, z = n - 1, hit = n;
-    while (a <= z) { const m = (a + z) >> 1; if (charCol(best, m, base) >= pg) { hit = m; z = m - 1; } else a = m + 1; }
-    return hit < n ? paras[best].o + hit : (paras[best + 1]?.o ?? paras[best].o);
+  // 一段排成好幾行（同掌機 layout_para）
+  function layoutPara(p) {
+    const { fs, bold } = styleOf(p.st, SIZES[size]);
+    const avail = p.st === 2 ? AVAIL - 12 : AVAIL;
+    let indent = p.st === 0;
+    let x = indent ? 2 * fs : 0;
+    let ls = p.s, lastUnit = p.s, lastCp = 0, first = true;
+    const push = (s, e) => { lines.push({ s, e, st: p.st, indent, first }); indent = false; first = false; };
+    let i = p.s;
+    while (i < p.e) {
+      const cp = text.codePointAt(i);
+      const us = i;
+      let ue = i + (cp > 0xFFFF ? 2 : 1);
+      let uw = adv(cp, text.slice(us, ue), fs, bold);
+      const word = isWord(cp) && cp !== 46;
+      if (word) { // 英數單字整個一起
+        while (ue < p.e && isWord(text.charCodeAt(ue))) { uw += adv(text.charCodeAt(ue), text[ue], fs, bold); ue++; }
+      }
+      if (x + uw > avail + 0.5 && i > ls) {
+        if (!word && ROT_IS_CLOSE.has(cp) && x + uw <= avail + fs) { // 句讀凸出去，這行到此為止
+          push(ls, ue);
+          ls = i = ue; x = 0; lastCp = 0;
+          continue;
+        }
+        let cut = us;
+        if (IS_OPEN.has(lastCp) && lastUnit > ls) cut = lastUnit; // 開頭括號不留在行尾
+        push(ls, cut);
+        ls = i = cut; x = 0; lastCp = 0;
+        continue;
+      }
+      x += uw;
+      lastUnit = us;
+      lastCp = cp;
+      i = ue;
+    }
+    if (i > ls || ls === p.s) push(ls, p.e);
   }
 
   function layout() {
     const fs = SIZES[size];
-    const W0 = body.clientWidth, H0 = body.clientHeight;
-    const cols = Math.max(8, Math.floor((W0 - 40) / fs));
-    const W = cols * fs;
-    step = W0;
-    flow.style.cssText = `--fs:${fs}px;width:${W}px;height:${H0 - 8}px;left:${(W0 - W) / 2}px;column-width:${W}px;column-gap:${W0 - W}px`;
-    scroller.scrollLeft = 0;
-    const base = flow.getBoundingClientRect().left;
-    const last = nodes[nodes.length - 1];
-    const lr = last ? [...last.getClientRects()].pop() : null;
-    pages = lr ? colOf(lr, base) + 1 : 1;
-    heads = nodes.filter((n) => n.classList.contains('h')).map((n) => ({ col: charCol(+n.dataset.i, 0, base), text: n.textContent, off: paras[+n.dataset.i].o }));
+    const W0 = body.clientWidth;
+    const H = body.clientHeight - 14; // 上 10、下 4
+    const cols = Math.max(8, Math.floor((W0 - 36) / fs));
+    AVAIL = cols * fs;
+    X0 = Math.floor((W0 - AVAIL) / 2);
+    lines = [];
+    paras.forEach(layoutPara);
+    // 分頁：一頁放得下就放；段落之間留白，頁頂不留；標題不孤零零留在頁底
+    pageFirst = [0];
+    let y = 0, pg = 0;
+    for (let i = 0; i < lines.length; i++) {
+      const L = lines[i];
+      const S = styleOf(L.st, fs);
+      let pre = L.first && i > 0 ? styleOf(lines[i - 1].st, fs).after + S.before : 0;
+      if (y > 0 && y + pre + S.lh > H) {
+        pg++;
+        pageFirst[pg] = i;
+        y = 0; pre = 0;
+        const P = lines[i - 1];
+        if (P && P.st === 1 && pageFirst[pg - 1] < i - 1) { // 上一行是標題：帶到這頁
+          P.page = pg; P.y = 0;
+          pageFirst[pg] = i - 1;
+          const HS = styleOf(1, fs);
+          y = HS.lh + (L.first ? HS.after + S.before : 0);
+        }
+      }
+      y += pre;
+      L.y = y;
+      L.page = pg;
+      y += S.lh;
+    }
+    pages = lines.length ? pg + 1 : 1;
+    heads = [];
+    lines.forEach((L, i) => {
+      if (L.st !== 1 || !L.first) return;
+      let e = L.e;
+      for (let k = i + 1; k < lines.length && lines[k].st === 1 && !lines[k].first; k++) e = lines[k].e;
+      heads.push({ page: L.page, text: text.slice(L.s, e), off: L.s });
+    });
     $('rjump').max = pages;
   }
-  function chapterOf(pg) {
+  function pageOf(off) { // 最後一個開頭 <= off 的行在第幾頁
+    let lo = 0, hi = lines.length - 1, best = 0;
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (lines[m].s <= off) { best = m; lo = m + 1; } else hi = m - 1; }
+    return lines.length ? lines[best].page : 0;
+  }
+  const offOf = (pg) => lines[pageFirst[pg]]?.s ?? 0;
+  function chapterOf(pg) { // 這頁第一行所在的章（同掌機 bt_heading_of）
     let t = '';
-    for (const h of heads) { if (h.col <= pg) t = h.text; else break; }
+    for (const h of heads) { if (h.page <= pg && h.off <= offOf(pg)) t = h.text; else if (h.page > pg) break; }
     return t || b.title;
   }
+
+  function draw() {
+    const fs = SIZES[size];
+    const out = [];
+    for (let i = pageFirst[page]; i < lines.length && lines[i].page === page; i++) {
+      const L = lines[i];
+      const S = styleOf(L.st, fs);
+      const t = esc(text.slice(L.s, L.e));
+      const top = 10 + L.y;
+      if (L.st === 1) {
+        out.push(`<i class="rd-hbar" style="left:${X0 - 12}px;top:${top + (S.lh - S.fs) / 2}px;height:${S.fs}px"></i>`);
+        out.push(`<div class="rd-ln h" style="left:${X0}px;top:${top}px;font-size:${S.fs}px;line-height:${S.lh}px">${t}</div>`);
+      } else if (L.st === 2) {
+        out.push(`<i class="rd-cbar" style="left:${X0}px;top:${top}px;height:${S.lh}px"></i>`);
+        out.push(`<div class="rd-ln c" style="left:${X0 + 12}px;top:${top}px;font-size:${S.fs}px;line-height:${S.lh}px">${t}</div>`);
+      } else {
+        out.push(`<div class="rd-ln" style="left:${X0 + (L.indent ? 2 * S.fs : 0)}px;top:${top}px;font-size:${S.fs}px;line-height:${S.lh}px">${t}</div>`);
+      }
+    }
+    pageEl.innerHTML = out.join('');
+  }
   function paint() {
-    scroller.scrollLeft = page * step;
+    draw();
     $('rch').textContent = chapterOf(page);
     $('rpg').textContent = `${page + 1}／${pages}`;
     $('rprog').style.width = `${((page + 1) / pages) * 100}%`;
@@ -220,22 +337,23 @@ async function textReader(el, b) {
 
   // 控制列：書架、目錄、字級
   $('ropts').innerHTML = `<button class="btn small" id="rtocb" type="button">目錄</button>
-    <div class="rd-seg" role="group" aria-label="字級">${SIZE_NAMES.map((n, k) => `<button class="chip" data-s="${k}" type="button">${n}</button>`).join('')}</div>`;
+    <div class="rd-seg" role="group" aria-label="字級">${SIZE_NAMES.map((n, k) => `<button class="chip" data-s="${k}" type="button">${n}</button>`).join('')}</div>
+    ${hasFont ? '' : '<span class="rd-note">字型沒拿到，先用系統字</span>'}`;
   const segs = [...el.querySelectorAll('.rd-seg .chip')];
-  const markSize = () => segs.forEach((s) => s.classList.toggle('on', +s.dataset.s === size));
+  const markSize = () => segs.forEach((x) => x.classList.toggle('on', +x.dataset.s === size));
   markSize();
-  segs.forEach((s) => { s.onclick = () => { size = +s.dataset.s; localStorage.setItem(SIZE_STORE, size); markSize(); sfx.select(); relayout(); }; });
+  segs.forEach((x) => { x.onclick = () => { size = +x.dataset.s; localStorage.setItem(SIZE_STORE, size); markSize(); sfx.select(); relayout(); }; });
   $('rjump').oninput = () => { $('rjl').textContent = `${$('rjump').value}／${pages}`; };
   $('rjump').onchange = () => { page = +$('rjump').value - 1; anchor = offOf(page); paint(); progress.set('book', b.id, { off: anchor, len: LEN }); };
   const toc = $('rtoc');
   $('rtocb').onclick = () => {
     sfx.select();
     toc.innerHTML = `<div class="rd-toc-h"><b>目錄</b><button class="btn small" id="rtocx" type="button">關閉</button></div>
-      <div class="rd-toc-list">${heads.length ? heads.map((h, k) => `<button type="button" data-k="${k}" class="${h.col <= page && (heads[k + 1]?.col ?? Infinity) > page ? 'on' : ''}"><span>${esc(h.text)}</span><i class="mono">${h.col + 1}</i></button>`).join('') : '<div class="empty">這本書沒有章節標題</div>'}</div>`;
+      <div class="rd-toc-list">${heads.length ? heads.map((h, k) => `<button type="button" data-k="${k}" class="${h.page <= page && (heads[k + 1]?.page ?? Infinity) > page ? 'on' : ''}"><span>${esc(h.text)}</span><i class="mono">${h.page + 1}</i></button>`).join('') : '<div class="empty">這本書沒有章節標題</div>'}</div>`;
     toc.hidden = false;
     toc.querySelector('.on')?.scrollIntoView({ block: 'center' });
     toc.querySelector('#rtocx').onclick = () => { toc.hidden = true; };
-    toc.querySelectorAll('[data-k]').forEach((x) => { x.onclick = () => { toc.hidden = true; ctl.toggle(false); turn(heads[+x.dataset.k].col, 1); }; });
+    toc.querySelectorAll('[data-k]').forEach((x) => { x.onclick = () => { toc.hidden = true; ctl.toggle(false); turn(heads[+x.dataset.k].page, 1); }; });
   };
 
   const offG = gestures(body, {
@@ -249,13 +367,21 @@ async function textReader(el, b) {
     else if (e.key === 'Escape') { if (!toc.hidden) toc.hidden = true; else { sfx.back(); go('books'); } e.stopImmediatePropagation(); }
   };
   document.addEventListener('keydown', onKey, true);
-  let rt;
-  const onResize = () => { clearTimeout(rt); rt = setTimeout(relayout, 150); };
+  let rt, lastW = 0, lastH = 0;
+  const onResize = () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => { // Safari 的網址列伸縮也會觸發，尺寸真的變了才重排
+      if (body.clientWidth === lastW && body.clientHeight === lastH) return;
+      lastW = body.clientWidth; lastH = body.clientHeight;
+      relayout();
+    }, 150);
+  };
   window.addEventListener('resize', onResize);
-  await (document.fonts?.ready || Promise.resolve());
+  lastW = body.clientWidth; lastH = body.clientHeight;
   relayout();
   // 測試用：自我檢查看得到
-  window.__reader = { kind: 'text', get page() { return page; }, get pages() { return pages; }, get anchor() { return anchor; }, turn: (d) => turn(page + d, d), setSize: (k) => segs[k].click() };
+  window.__reader = { kind: 'text', font: hasFont, get page() { return page; }, get pages() { return pages; }, get anchor() { return anchor; },
+    get lines() { return lines; }, get avail() { return AVAIL; }, get x0() { return X0; }, turn: (d) => turn(page + d, d), setSize: (k) => segs[k].click() };
   return () => {
     offG();
     document.removeEventListener('keydown', onKey, true);

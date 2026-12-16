@@ -365,17 +365,13 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 .rd-jump span { flex: none; min-width: 76px; text-align: right; font-size: 13px; color: var(--holo-2); }
 /* 文字書：排版照掌機 booktext.c */
 .rd-anim { position: absolute; inset: 0; }
-.rd-scroll { position: absolute; inset: 0; overflow: hidden; }
-.rd-flow { position: absolute; top: 4px; column-fill: auto; font-size: var(--fs); line-height: 1.72; color: rgba(232,248,255,.94);
-  line-break: strict; hanging-punctuation: allow-end; overflow-wrap: anywhere; word-break: normal; orphans: 1; widows: 1; }
-.rd-flow p { margin: 0 0 .42em; text-indent: 2em; }
-.rd-flow p.h { position: relative; text-indent: 0; font-size: calc(var(--fs) + 4px); line-height: 1.6; font-weight: 700; color: var(--text);
-  margin: .9em 0 .5em; padding-left: 12px; break-after: avoid; -webkit-column-break-after: avoid; break-inside: avoid; }
-.rd-flow p.h::before { content: ""; position: absolute; left: 0; top: .32em; bottom: .32em; width: 3px; background: var(--inv); }
-.rd-flow p.h + p.h { margin-top: 0; }
-.rd-flow p.c { text-indent: 0; font-size: calc(var(--fs) - 4px); line-height: 1.6; color: var(--holo); opacity: .78;
-  padding-left: 12px; border-left: 2px solid rgba(159,231,255,.45); margin: .2em 0 .6em; }
-.rd-flow > p:first-child { margin-top: 0; }
+.rd-page { position: absolute; inset: 0; color: rgba(232,248,255,.94); font-kerning: none; letter-spacing: 0; -webkit-font-smoothing: antialiased;
+  text-spacing-trim: space-all; text-autospace: no-autospace; font-variant-east-asian: normal; font-feature-settings: "halt" 0, "palt" 0, "chws" 0; }
+.rd-ln { position: absolute; white-space: pre; font-weight: 400; }
+.rd-ln.h { font-weight: 700; color: var(--text); }
+.rd-ln.c { color: var(--holo); opacity: .78; }
+.rd-hbar { position: absolute; width: 3px; background: var(--inv); }
+.rd-cbar { position: absolute; width: 2px; background: var(--holo); opacity: .45; }
 /* 圖頁書 */
 .rd[data-kind="pages"] { background: #000; }
 .rd[data-kind="pages"] .rd-head { position: absolute; z-index: 3; left: 0; right: 0; top: var(--sat); margin: 0; padding: 0 16px;
