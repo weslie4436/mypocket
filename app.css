@@ -487,7 +487,7 @@ html:not(.pk-on) #bpad .i-in { display: block; }
 
 /* ================= 收進掌機（pocket_pad.js）================= */
 .pk-stage { position: fixed; inset: 0; z-index: 4; display: flex; justify-content: center; background: var(--bg);
-  padding: calc(var(--sat) + 6px) 8px calc(var(--sab) + 8px); }
+  padding: var(--sat) 0 calc(var(--sab) + 8px); }
 .pk-on .app { --sat: 0px; --sab: 0px; }
 /* 按鍵游標：青色框＋內側墨色隔線，疊在反白按鈕和深色底上都看得到 */
 .pk-focus { outline: 3px solid var(--holo) !important; outline-offset: -3px; box-shadow: inset 0 0 0 5px var(--ink), 0 0 14px rgba(159,231,255,.8); }

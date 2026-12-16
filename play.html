@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#04080b">
   <title>GBA</title>
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
-  <link rel="stylesheet" href="./pocket_shell.css?v=2612170130">
+  <link rel="stylesheet" href="./pocket_shell.css?v=2612170140">
   <style>
     :root { --holo: #9fe7ff; --holo-2: rgba(159,231,255,.66); --line: rgba(159,231,255,.26); --inv: #c6eef3; --ink: #08161a; --amber: #e8b040; --red: #ff8a7a; }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
     html, body { height: 100%; background: #04080b; color: #e8f8ff; font: 16px/1.5 -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; overflow: hidden; overscroll-behavior: none; }
     /* 機身（含選單）在 pocket_shell.css。大小跟口袋主畫面同一套（app.css 的 .pk-stage），進出遊戲不會跳尺寸 */
     .stage { position: fixed; inset: 0; z-index: 4; display: flex; justify-content: center; overscroll-behavior: none;
-      padding: calc(env(safe-area-inset-top, 0px) + 6px) 8px calc(env(safe-area-inset-bottom, 0px) + 8px); }
+      padding: env(safe-area-inset-top, 0px) 0 calc(env(safe-area-inset-bottom, 0px) + 8px); }
     /* 橫拿太矮擺不下整台：改成能捲動 */
     @media (orientation: landscape) and (max-height: 559px) {
       .stage { display: block; overflow-y: auto; }
@@ -23,7 +23,7 @@
     .screen { position: fixed; z-index: 6; }
     /* 掌機螢幕比 GBA 高：遊戲維持 3:2 擺正中間（!important 是蓋掉模擬器自己給的滿版高度） */
     .screen { background: #000; }
-    #game { position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: auto 0; width: 100% !important; height: auto !important; aspect-ratio: 3 / 2; max-height: 100%; border-radius: 3px; overflow: hidden; }
+    #game { position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: auto 0; width: 100% !important; height: auto !important; aspect-ratio: 3 / 2; max-height: 100%; overflow: hidden; }
     /* 模擬器自己的選單鈕、選單列收起來：選單一律用機身的 MENU（照掌機，全部用按鍵操作） */
     #game .ejs_virtualGamepad_open, #game .ejs_menu_bar { display: none !important; }
     .msg { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; z-index: 8; background: rgba(4,8,11,.88); }
@@ -40,7 +40,7 @@
     .toast.show { opacity: 1; }
     [hidden] { display: none !important; }
   </style>
-  <script type="module" src="./no_zoom.js?v=2612170130"></script>
+  <script type="module" src="./no_zoom.js?v=2612170140"></script>
 </head>
 <body>
   <div class="stage" id="stage"></div>
@@ -54,9 +54,9 @@
   <script type="module">
     // 模擬器：EmulatorJS（GPL-3.0）＋ mGBA 核心（MPL-2.0），檔案放在 ejs/（cairn/PLAN.md D5）。
     // 存檔以家裡為準（D6）：開遊戲時用家裡那份；遊戲一存檔就上傳；家裡比較新就問要用哪份。
-    import { vault } from './vault.js?v=2612170130';
-    import { createShell } from './gba_shell.js?v=2612170130';
-    import { deviceHTML } from './pocket_shell.js?v=2612170130';
+    import { vault } from './vault.js?v=2612170140';
+    import { createShell } from './gba_shell.js?v=2612170140';
+    import { deviceHTML } from './pocket_shell.js?v=2612170140';
     const $ = (id) => document.getElementById(id);
     $('stage').innerHTML = deviceHTML(true);
     const hp = new URLSearchParams(location.hash.slice(1));
@@ -251,7 +251,7 @@
         return getCtx.call(this, type, opts);
       };
       const s = document.createElement('script');
-      s.src = './ejs/loader.js?v=2612170130';
+      s.src = './ejs/loader.js?v=2612170140';
       document.body.appendChild(s);
     }
 

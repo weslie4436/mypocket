@@ -27,7 +27,11 @@
 
 /* 機身填滿整個畫面（口袋用）：螢幕吃掉按鍵以外的高度 */
 .device.fill { width: min(100%, 460px); height: 100%; display: flex; flex-direction: column; }
-.device.fill .screenwrap { flex: 1; min-height: 0; }
+.device.fill .screenwrap { flex: 1; min-height: 0; padding: 0; border: 0; border-radius: 0; }
+/* 佔滿整個手機時不畫機身框：螢幕左右頂到邊、畫面越大越好；按鍵自己留邊距 */
+.device.fill { background: none; border: 0; border-radius: 0; padding: 0; }
+.device.fill .shoulders { margin-inline: 14px; }
+.device.fill .pad { padding: 0 16px; }
 .device.fill .screen-slot { aspect-ratio: auto; height: 100%; }
 
 /* 選單：蓋在螢幕上，全息風（跟掌機的選單一樣），字照螢幕寬縮放 */
