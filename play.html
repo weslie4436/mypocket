@@ -24,7 +24,32 @@
       background: var(--body); border: 1px solid var(--edge); border-radius: 18px 18px 30px 30px; padding: 12px 12px 18px;
       user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     .screenwrap { position: relative; background: #000; border-radius: 8px; padding: 6px; border: 1px solid #000; }
-    #game { position: relative; width: 100%; aspect-ratio: 3 / 2; background: #05090c; border-radius: 3px; overflow: hidden; }
+    .screen { position: relative; width: 100%; aspect-ratio: 3 / 2; --sw: 330px; }
+    #game { position: absolute; inset: 0; background: #05090c; border-radius: 3px; overflow: hidden; }
+    /* Delta 外觀：整張機身圖蓋在上面（螢幕那塊是透明的），遊戲在底下，最上面一層收觸控 */
+    .skin { position: fixed; inset: 0; z-index: 6; overflow: hidden; touch-action: none; background: #000; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .skin img { position: absolute; z-index: 2; pointer-events: none; -webkit-user-drag: none; }
+    .skin .screen { position: absolute; z-index: 1; aspect-ratio: auto; }
+    .skin #game { border-radius: 0; }
+    /* 模擬器自己的選單鈕、選單列收起來：選單一律用機身的 MENU（照掌機，全部用按鍵操作） */
+    #game .ejs_virtualGamepad_open, #game .ejs_menu_bar { display: none !important; }
+    #skinclip { position: absolute; z-index: 0; overflow: hidden; pointer-events: none; }
+    #skinglow { position: absolute; pointer-events: none; }
+    .skin-touch { position: absolute; inset: 0; z-index: 3; touch-action: none; }
+    /* 選單：蓋在遊戲螢幕上，全息風（跟掌機的選單一樣），字照螢幕寬縮放 */
+    .hm { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; background: rgba(3,10,14,.9); color: #e8f8ff;
+      font-size: clamp(10px, calc(var(--sw) / 27), 18px); line-height: 1.32; padding: .55em .8em; touch-action: none; user-select: none; -webkit-user-select: none; }
+    .hm-head { display: flex; justify-content: space-between; align-items: baseline; gap: .6em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+    .hm-head span { font-size: .72em; color: var(--holo-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hm-list { flex: 1; overflow: hidden; padding: .2em 0; }
+    .hm-row { display: flex; justify-content: space-between; align-items: center; padding: .12em .5em; border-left: 3px solid transparent; cursor: pointer; }
+    .hm-row.on { background: rgba(159,231,255,.16); border-left-color: var(--holo); color: #fff; }
+    .hm-row small { margin-left: .5em; font-size: .72em; color: var(--holo-2); }
+    .hm-row em { font-style: normal; color: var(--holo); display: flex; align-items: center; gap: .2em; white-space: nowrap; }
+    .hm-row em i { font-style: normal; padding: 0 .35em; opacity: .55; }
+    .hm-row.on em i { opacity: 1; }
+    .hm-foot { display: flex; justify-content: space-between; gap: 1em; font-size: .66em; color: var(--holo-2); border-top: 1px solid var(--line); padding-top: .25em; }
+    .hm-foot i { font-style: normal; color: rgba(159,231,255,.45); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .k { touch-action: none; display: flex; align-items: center; justify-content: center; background: var(--key); color: var(--kink);
       border: 1px solid #0e1214; box-shadow: 0 2px 0 #0e1214; font-weight: 700; letter-spacing: .02em; cursor: pointer; }
     .k.on { background: var(--keyhi); transform: translateY(1px); box-shadow: none; }
@@ -44,7 +69,7 @@
     .f-x { left: 32.5%; top: 0; } .f-b { left: 32.5%; bottom: 0; } .f-y { left: 0; top: 32.5%; } .f-a { right: 0; top: 32.5%; }
     .sys { display: flex; justify-content: center; gap: 14px; margin-top: 18px; }
     .sys .k { height: 30px; padding: 0 14px; border-radius: 15px; font-size: 12px; font-weight: 600; color: var(--dim); }
-    .msg { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; z-index: 5; }
+    .msg { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; z-index: 8; background: rgba(4,8,11,.88); }
     .msg p { color: var(--holo-2); }
     .btn { font: inherit; min-height: 46px; padding: 0 18px; border: 1px solid var(--line); background: rgba(120,210,255,.05); color: var(--holo); cursor: pointer; }
     .btn.primary { background: var(--inv); color: var(--ink); border-color: var(--inv); font-weight: 700; }
@@ -60,28 +85,29 @@
   </style>
 </head>
 <body>
-  <header class="top">
+  <header class="top" id="top">
     <button id="back" type="button">‹ 返回</button>
     <h1 id="name">GBA</h1>
     <span class="sync" id="sync"></span>
   </header>
-  <div class="stage"><main>
+  <div class="stage" id="stage"><main>
     <div class="device">
-      <div class="screenwrap"><div id="game"></div></div>
-      <div class="shoulders"><div class="k sh" data-b="10">L</div><div class="k sh" data-b="11">R</div></div>
+      <div class="screenwrap" id="rgscreen"><div class="screen" id="screen"><div id="game"></div><div class="hm" id="hm" hidden></div></div></div>
+      <div class="shoulders"><div class="k sh" data-in="l">L</div><div class="k sh" data-in="r">R</div></div>
       <div class="pad" id="pad">
         <div class="dpad" id="dpad">
           <div class="arm h"></div><div class="arm v"></div><div class="hub"></div>
-          <div class="dir d-up">▲</div><div class="dir d-down">▼</div><div class="dir d-left">◀</div><div class="dir d-right">▶</div>
+          <div class="dir d-up" data-d="up">▲</div><div class="dir d-down" data-d="down">▼</div><div class="dir d-left" data-d="left">◀</div><div class="dir d-right" data-d="right">▶</div>
         </div>
         <div class="face">
-          <div class="k f-x" data-b="8">X</div><div class="k f-y" data-b="0">Y</div>
-          <div class="k f-a" data-b="8">A</div><div class="k f-b" data-b="0">B</div>
+          <div class="k f-x" data-in="a">X</div><div class="k f-y" data-in="b">Y</div>
+          <div class="k f-a" data-in="a">A</div><div class="k f-b" data-in="b">B</div>
         </div>
       </div>
-      <div class="sys"><div class="k" data-b="2">SELECT</div><div class="k" id="kmenu">MENU</div><div class="k" data-b="3">START</div></div>
+      <div class="sys"><div class="k" data-in="select">SELECT</div><div class="k" id="kmenu" data-in="menu">MENU</div><div class="k" data-in="start">START</div></div>
     </div>
   </main></div>
+  <div class="skin" id="skin" hidden><div id="skinclip"><canvas id="skinglow" width="40" height="40"></canvas></div><img id="skinimg" alt=""><div class="skin-touch" id="skintouch"></div></div>
   <div class="msg" id="msg"><p id="msgtext">準備中…</p></div>
   <div class="sheet-bd" id="bd" hidden></div>
   <div class="sheet" id="sheet" hidden></div>
@@ -91,7 +117,8 @@
   <script type="module">
     // 模擬器：EmulatorJS（GPL-3.0）＋ mGBA 核心（MPL-2.0），檔案放在 ejs/（cairn/PLAN.md D5）。
     // 存檔以家裡為準（D6）：開遊戲時用家裡那份；遊戲一存檔就上傳；家裡比較新就問要用哪份。
-    import { vault } from './vault.js?v=2612161742';
+    import { vault } from './vault.js?v=2612161841';
+    import { createShell } from './gba_shell.js?v=2612161841';
     const $ = (id) => document.getElementById(id);
     const hp = new URLSearchParams(location.hash.slice(1));
     const id = hp.get('id') || new URLSearchParams(location.search).get('id') || '';
@@ -102,6 +129,31 @@
     let toastT;
     const toast = (m, bad) => { const t = $('toast'); t.textContent = m; t.style.color = bad ? 'var(--red)' : ''; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); };
     const status = (m, cls = '') => { $('sync').textContent = m; $('sync').className = `sync ${cls}`; };
+    // 即時存檔：存到家裡（換手機也接得回來）；選單、外觀上的 SAVE／LOAD 鍵、模擬器選單都走這裡
+    async function saveState(state) {
+      status('即時存檔上傳中…');
+      try {
+        const res = await vault.api(`/api/games/${id}/save?kind=state`, { method: 'PUT', body: new Uint8Array(state), raw: true, headers: { 'X-Save-Time': String(Date.now()), 'X-Force': '1' } });
+        if (!res.ok) throw new Error(res.status);
+        status('即時存檔已存回家', 'ok'); toast('即時存檔已存回家');
+      } catch { status('即時存檔沒傳成功', 'bad'); toast('即時存檔沒傳成功', true); }
+    }
+    async function loadState() {
+      try {
+        const s = await homeSave('state');
+        if (!s) { toast('家裡還沒有即時存檔'); return; }
+        window.EJS_emulator.gameManager.loadState(s.data);
+        toast(`讀取 ${fmt(s.time)} 的即時存檔`);
+      } catch { toast('讀不到家裡的即時存檔', true); }
+    }
+    const shell = createShell({ actions: {
+      quickSave: () => { const st = window.EJS_emulator?.gameManager.getState(); if (st) saveState(st); },
+      quickLoad: () => loadState(),
+      exit: () => goBack(),
+      toast: (m) => toast(m),
+      statusText: () => $('sync').textContent || '',
+    } });
+    window.__shell = shell; // 測試用
     const fail = (m) => { $('msg').hidden = false; $('msg').innerHTML = `<p>${m}</p><button class="btn" onclick="location.href='${homeUrl}'">回遊戲清單</button>`; };
     const fmt = (ms) => { const d = new Date(ms); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
     async function sha(buf) { const h = await crypto.subtle.digest('SHA-1', buf); return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join(''); }
@@ -192,6 +244,7 @@
       if (!vault.key) return fail('還沒有入口鑰匙，請從口袋的入口網址打開一次。');
       if (!(await vault.ping())) return fail('連不到家裡。家裡的電腦要開著。');
       await vault.ensureTicket();
+      shell.loadSkins();
       const idx = await vault.api('/api/games/index');
       const g = idx.games.find((x) => x.id === id);
       if (!g) return fail('家裡沒有這款遊戲');
@@ -221,22 +274,8 @@
         EJS_Buttons: { netplay: false, cheat: false, saveSavFiles: false, loadSavFiles: false, exitEmulation: false },
       });
       // 即時存檔：存到家裡（換手機也接得回來）
-      window.EJS_onSaveState = async ({ state }) => {
-        status('即時存檔上傳中…');
-        try {
-          const res = await vault.api(`/api/games/${id}/save?kind=state`, { method: 'PUT', body: new Uint8Array(state), raw: true, headers: { 'X-Save-Time': String(Date.now()), 'X-Force': '1' } });
-          if (!res.ok) throw new Error(res.status);
-          status('即時存檔已存回家', 'ok'); toast('即時存檔已存回家');
-        } catch { status('即時存檔沒傳成功', 'bad'); toast('即時存檔沒傳成功', true); }
-      };
-      window.EJS_onLoadState = async () => {
-        try {
-          const s = await homeSave('state');
-          if (!s) { toast('家裡還沒有即時存檔'); return; }
-          window.EJS_emulator.gameManager.loadState(s.data);
-          toast(`讀取 ${fmt(s.time)} 的即時存檔`);
-        } catch { toast('讀不到家裡的即時存檔', true); }
-      };
+      window.EJS_onSaveState = ({ state }) => saveState(state);
+      window.EJS_onLoadState = () => loadState();
       window.EJS_onGameStart = async () => {
         const emu = window.EJS_emulator;
         emu.toggleVirtualGamepad?.(false);
@@ -265,66 +304,16 @@
           await upload(local);
         } else { blankPending = true; status('還沒有存檔'); }
       };
+      // 氛圍光要抄遊戲畫面：WebGL 預設畫完就清掉，讀不到，所以請它留著（只影響這一頁）
+      const getCtx = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, opts) {
+        if (/^(webgl2?|experimental-webgl)$/.test(type)) opts = { ...(opts || {}), preserveDrawingBuffer: true };
+        return getCtx.call(this, type, opts);
+      };
       const s = document.createElement('script');
-      s.src = './ejs/loader.js?v=2612161742';
+      s.src = './ejs/loader.js?v=2612161841';
       document.body.appendChild(s);
     }
-
-    // ---------- 觸控按鍵（照掌機預覽版）：每根手指各自追蹤，可以同時按 ----------
-    // EmulatorJS 的按鍵編號：B 0、SELECT 2、START 3、上下左右 4–7、A 8、L 10、R 11。GBA 沒有 X／Y：X 同 A、Y 同 B
-    const held = new Map(); // 同一個按鍵編號（A 和 X）兩顆都放開才算放開
-    function press(b, down) {
-      const n = Math.max(0, (held.get(b) || 0) + (down ? 1 : -1));
-      held.set(b, n);
-      if (down ? n !== 1 : n !== 0) return;
-      const gm = window.EJS_emulator?.gameManager; if (gm) gm.simulateInput(0, b, down ? 1 : 0);
-    }
-    const buzz = () => { if (navigator.vibrate) navigator.vibrate(8); };
-    document.querySelectorAll('.device .k[data-b]').forEach((el) => {
-      const b = +el.dataset.b, ids = new Set();
-      el.addEventListener('pointerdown', (e) => {
-        e.preventDefault(); el.setPointerCapture(e.pointerId);
-        if (!ids.size) { press(b, true); el.classList.add('on'); buzz(); }
-        ids.add(e.pointerId);
-      });
-      const up = (e) => { if (ids.delete(e.pointerId) && !ids.size) { press(b, false); el.classList.remove('on'); } };
-      el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
-    });
-    // 十字鍵：手指在上面滑會換方向；斜方向（約 ±22°）會同時按兩個
-    {
-      const dpad = $('dpad'), dirs = dpad.querySelectorAll('.dir'), dHeld = [false, false, false, false];
-      let pid = null;
-      const set = (want) => {
-        let changed = false;
-        want.forEach((on, d) => {
-          if (on === dHeld[d]) return;
-          dHeld[d] = on; changed = true;
-          press(4 + d, on); dirs[d].classList.toggle('on', on);
-        });
-        if (changed && want.some(Boolean)) buzz();
-      };
-      const at = (e) => {
-        const r = dpad.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
-        if (Math.hypot(x, y) < r.width * 0.09) return dHeld.slice(); // 正中間：維持原方向
-        const ax = Math.abs(x), ay = Math.abs(y), k = 0.414; // tan 22.5°
-        const hz = ax > ay * k, vt = ay > ax * k;
-        return [vt && y < 0, vt && y > 0, hz && x < 0, hz && x > 0];
-      };
-      dpad.addEventListener('pointerdown', (e) => { e.preventDefault(); if (pid !== null) return; pid = e.pointerId; dpad.setPointerCapture(pid); set(at(e)); });
-      dpad.addEventListener('pointermove', (e) => { if (e.pointerId === pid) set(at(e)); });
-      const end = (e) => { if (e.pointerId === pid) { pid = null; set([false, false, false, false]); } };
-      dpad.addEventListener('pointerup', end); dpad.addEventListener('pointercancel', end); dpad.addEventListener('lostpointercapture', end);
-    }
-    // MENU：叫出模擬器的選單（即時存檔、讀取、重新開始…）
-    $('kmenu').addEventListener('pointerdown', (e) => { e.preventDefault(); $('kmenu').classList.add('on'); buzz(); });
-    $('kmenu').addEventListener('pointerup', () => {
-      $('kmenu').classList.remove('on');
-      const emu = window.EJS_emulator;
-      if (emu?.menu?.toggle) emu.menu.toggle(); else emu?.elements?.menuToggle?.click();
-    });
-    $('kmenu').addEventListener('pointercancel', () => $('kmenu').classList.remove('on'));
-    document.querySelector('.device').addEventListener('touchmove', (e) => { if (!e.target.closest('#game')) e.preventDefault(); }, { passive: false });
-    document.querySelector('.device').addEventListener('contextmenu', (e) => e.preventDefault());
 
     // 離開前把電池存檔寫出來再上傳
     async function flush() {
@@ -332,7 +321,8 @@
       if (!emu || !emu.started) return;
       try { const data = emu.gameManager.getSaveFile(true); if (data) await queueUpload(data); } catch { /* 遊戲沒有存檔 */ }
     }
-    $('back').onclick = async () => {
+    $('back').onclick = () => goBack();
+    async function goBack() {
       $('back').disabled = true;
       status('存檔中…');
       await flush();
@@ -342,7 +332,7 @@
         if (!go) { $('back').disabled = false; return; }
       }
       location.href = homeUrl;
-    };
+    }
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
     main().catch((e) => fail(e.message || '出錯了'));
   </script>
