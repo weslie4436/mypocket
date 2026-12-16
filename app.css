@@ -257,6 +257,27 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 .g-cv .ph { padding: 12px; text-align: center; color: var(--holo-2); font-size: 16px; font-weight: 700; line-height: 1.45; }
 .g-cv .ph small { display: block; margin-top: 8px; font-family: var(--mono); font-size: 11px; color: var(--holo-3); font-weight: 400; }
 .g-card.on .g-cv { border-color: var(--holo); }
+/* 唱片式封面牆（coverflow.js）：位置與角度由程式算，這裡只管外觀 */
+.g-strip.cf { display: block; overflow: hidden; padding: 0; scroll-snap-type: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+.cf-floor { position: absolute; left: 8%; right: 8%; height: 1px; background: linear-gradient(90deg, transparent, rgba(159,231,255,.22) 30%, rgba(159,231,255,.22) 70%, transparent); pointer-events: none; }
+.g-card.cf-card { position: absolute; left: 50%; display: block; padding: 0; opacity: 1; transform-origin: 50% 50%;
+  transition: transform 140ms cubic-bezier(.2,.7,.3,1), visibility 140ms; -webkit-tap-highlight-color: transparent; }
+.cf-card .g-cv { width: 100%; height: 100%; aspect-ratio: auto; -webkit-box-reflect: below 3px linear-gradient(transparent 70%, rgba(255,255,255,.2)); }
+.cf-card .g-cv img { pointer-events: none; -webkit-user-drag: none; }
+.cf-dim { position: absolute; inset: 0; background: #02070b; opacity: var(--dim, 0); transition: opacity 140ms; pointer-events: none; }
+.cf-sw { position: absolute; top: -10%; bottom: -10%; left: 0; width: 38%; background: linear-gradient(90deg, transparent, rgba(220,248,255,.42), transparent); opacity: 0; pointer-events: none; }
+.cf-br { position: absolute; inset: -7px; pointer-events: none; opacity: 0; transition: opacity 140ms;
+  --c: rgba(238,248,248,.95); --l: 12px;
+  background:
+    linear-gradient(var(--c), var(--c)) 0 0 / var(--l) 2px, linear-gradient(var(--c), var(--c)) 0 0 / 2px var(--l),
+    linear-gradient(var(--c), var(--c)) 100% 0 / var(--l) 2px, linear-gradient(var(--c), var(--c)) 100% 0 / 2px var(--l),
+    linear-gradient(var(--c), var(--c)) 0 100% / var(--l) 2px, linear-gradient(var(--c), var(--c)) 0 100% / 2px var(--l),
+    linear-gradient(var(--c), var(--c)) 100% 100% / var(--l) 2px, linear-gradient(var(--c), var(--c)) 100% 100% / 2px var(--l);
+  background-repeat: no-repeat; }
+.cf-card.on .cf-br { opacity: 1; }
+.cf-pos { display: flex; align-items: center; gap: 12px; padding: 10px 22px 0; }
+.cf-pos .range { flex: 1; }
+.cf-pos .g-count { flex: none; min-width: 64px; text-align: right; }
 .g-info { flex: none; text-align: center; padding: 10px 20px 0; }
 .g-info h2 { font-size: 21px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.7em; }
 .g-info p { margin-top: 6px; font-size: 13px; color: var(--holo-2); display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; }
@@ -307,14 +328,13 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 }
 
 /* ================= 電子書書架（唱片式，同 GBA 封面帶；兩邊斜著疊、地上倒影） ================= */
-.b-strip { perspective: 900px; }
-.b-strip .g-card { transition: transform 200ms ease-out, opacity 200ms; }
-.b-strip .g-card.l { transform: scale(.74) rotateY(38deg); }
-.b-strip .g-card.r { transform: scale(.74) rotateY(-38deg); }
-.b-strip .g-card.on { transform: scale(1); }
-.b-strip .g-cv { -webkit-box-reflect: below 6px linear-gradient(transparent 62%, rgba(255,255,255,.22)); }
-.b-strip .g-cv.txt { background: linear-gradient(160deg, rgba(40,90,110,.55), rgba(10,26,34,.9)); }
+.g-cv.txt { background: linear-gradient(160deg, rgba(40,90,110,.55), rgba(10,26,34,.9)); }
 .b-bar { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--holo); box-shadow: 0 0 8px var(--holo); }
+.b-meta .b-mini { display: inline-block; width: 64px; height: 4px; background: rgba(159,231,255,.25); }
+.b-meta .b-mini b { display: block; height: 100%; background: var(--inv); }
+.b-acts { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 12px; }
+.b-acts .g-go { margin-top: 0; min-width: 150px; }
+.b-set { min-width: 0; padding: 0 12px; font-size: 14px; }
 .b-read { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 8px; font-size: 14px; color: var(--holo); }
 .b-read i { width: 90px; height: 3px; background: rgba(159,231,255,.2); }
 .b-read i b { display: block; height: 100%; background: var(--holo); }
