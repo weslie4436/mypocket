@@ -3,7 +3,7 @@
 //   Delta 外觀：從 deltastyles.com 下載、家裡轉過的（tools/skin_import.py），直拿橫拿都照外觀檔排。別人的作品，圖只從家裡送。
 // 所有操作都走同一條路：觸控／按鍵 → 按住哪些鍵（a、b、up…、menu、quickSave…）→ 交給頁面（遊戲或口袋）或選單。
 // 「螢幕」是頁面給的一個元素（遊戲頁的 #screen、口袋的 #app），機身只負責把它擺到螢幕的位置。
-import { vault } from './vault.js?v=2612162116';
+import { vault } from './vault.js?v=2612162119';
 
 export const RG35 = { id: 'rg35', family: 'RG35XX SP', variant: '', builtin: true };
 const STORE = 'mypocket.gbaSkin'; // 遊戲和口袋用同一套外觀

@@ -242,6 +242,22 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 .pb.on { background: var(--inv); color: var(--ink); border-color: var(--inv); }
 .pb:active { filter: brightness(1.3); }
 
+/* 全息干擾（fx.js）：--k 是目前音量 0..1，--dx 色散、--jx 抖動只在鼓點那 140ms 有值 */
+.pl-meta h2, .pl .lyr .ln.now { text-shadow: var(--dx, 0px) 0 rgba(255,60,120,.45), calc(-1 * var(--dx, 0px)) 0 rgba(0,200,255,.55), 0 0 10px rgba(159,231,255,.35); }
+.pl .lyr .ln.now .tr { text-shadow: none; } /* 翻譯那行字小，保持乾淨 */
+.pl.hit .pl-meta h2, .pl.hit .lyr .ln.now { transform: translateX(var(--jx, 0px)); }
+.pl .tear { position: absolute; inset: -1px; background: inherit; opacity: 0; pointer-events: none; }
+.pl.hit .tear { opacity: 1; }
+.pl.fx-on .pl-cover { box-shadow: 0 0 calc(12px + var(--k, 0) * 26px) rgba(80,190,255,calc(.18 + var(--k, 0) * .4)); }
+.fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; container-type: size; }
+.fx-band { position: absolute; left: 0; right: 0; top: -60px; height: 60px; opacity: 0; will-change: transform;
+  background: linear-gradient(transparent, rgba(120,235,255,.16), transparent); }
+.pl.fx-on .fx-band { opacity: calc(.25 + var(--k, 0) * .75); animation: fx-sweep 3.7s linear infinite; }
+@keyframes fx-sweep { from { transform: translateY(0); } to { transform: translateY(calc(100cqh + 60px)); } }
+.fx-line { position: absolute; left: 0; width: 100%; height: 2px; opacity: 0;
+  background: linear-gradient(90deg, transparent, rgba(159,231,255,.55) 30%, rgba(255,90,150,.3) 55%, rgba(159,231,255,.45) 80%, transparent); }
+.pl.hit .fx-line { opacity: .7; }
+
 /* ================= 遊戲：封面帶 ================= */
 .g-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 10px 0 0; }
 .g-head { flex: none; padding: 0 14px; display: flex; flex-direction: column; gap: 8px; }

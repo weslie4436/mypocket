@@ -1,10 +1,11 @@
 // 音樂：清單（歌曲／專輯／歌手）與播放頁。播放本身在 player.js，離開這頁歌也不停。
-import { sfx } from './sfx.js?v=2612162116';
-import { $, esc, fmtTime, toast, go } from './ui.js?v=2612162116';
-import { vault } from './vault.js?v=2612162116';
-import { player } from './player.js?v=2612162116';
-import { library } from './library.js?v=2612162116';
-import { parseLrc, rowAt } from './lyrics.js?v=2612162116';
+import { sfx } from './sfx.js?v=2612162119';
+import { $, esc, fmtTime, toast, go } from './ui.js?v=2612162119';
+import { vault } from './vault.js?v=2612162119';
+import { player } from './player.js?v=2612162119';
+import { library } from './library.js?v=2612162119';
+import { parseLrc, rowAt } from './lyrics.js?v=2612162119';
+import { mountFx } from './fx.js?v=2612162119';
 
 const ui = { tab: 'songs', group: null, q: '', scroll: {} }; // 留在記憶體：回到音樂頁還在原地
 const coll = new Intl.Collator('zh-Hant-TW');
@@ -169,6 +170,7 @@ export function mountPlayer(el) {
   let lyr = null; // {timed, rows}
   let lastRow = -2;
   let dragging = false;
+  const fx = mountFx(el.querySelector('#pl'), player.audio);
 
   function renderTrack() {
     const t = player.current;
@@ -178,6 +180,7 @@ export function mountPlayer(el) {
     else { cv.className = 'pl-cover none'; cv.style.backgroundImage = ''; cv.innerHTML = '<i class="reel"></i>'; }
     q('ptitle').textContent = t.title;
     q('partist').textContent = [t.artist, realAlbum(t) ? t.album : ''].filter(Boolean).join('　');
+    fx.track(t, cv);
     lyr = null; lastRow = -2;
     const box = q('plyr');
     box.className = 'lyr';
@@ -217,6 +220,7 @@ export function mountPlayer(el) {
     q('brep').innerHTML = REPEAT_ICON[player.repeat];
     q('brep').setAttribute('aria-label', REPEAT_LABEL[player.repeat]);
     q('pl').classList.toggle('playing', player.playing);
+    fx.state(player.playing);
   }
   function renderTime() {
     const a = player.audio;
@@ -263,5 +267,5 @@ export function mountPlayer(el) {
   });
   renderTrack();
   $('title').innerHTML = '<b>播放中</b>';
-  return () => { off(); document.removeEventListener('keydown', onKey); };
+  return () => { off(); fx.destroy(); document.removeEventListener('keydown', onKey); };
 }
