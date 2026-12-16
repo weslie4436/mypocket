@@ -236,11 +236,10 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 .pl-time { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 12px; color: var(--holo-2); }
 .pl-btns { flex: none; width: 100%; max-width: 420px; margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr 1.3fr 1fr 1fr; gap: 8px; align-items: center; }
 .pb { height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 1px solid var(--holo-line); color: var(--holo); }
-.pb small { font-size: 11px; color: inherit; opacity: .85; }
 .pb.big { height: 72px; background: var(--inv); color: var(--ink); border-color: var(--inv); }
+.pico { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .pb.on { background: var(--inv); color: var(--ink); border-color: var(--inv); }
 .pb:active { filter: brightness(1.3); }
-.pb .sym { font-family: var(--mono); font-size: 17px; font-weight: 700; line-height: 1; }
 
 /* ================= 遊戲：封面帶 ================= */
 .g-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 10px 0 0; }
@@ -485,13 +484,12 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 .pk-on .lyr, .pk-on .pl-prog, .pk-on .pl-btns { grid-column: 1 / -1; }
 .pk-on .pl-prog { margin-top: 4px; }
 .pk-on .pl-btns { margin-top: 2px; justify-self: center; }
-.pk-on .pb small { font-size: 10px; white-space: nowrap; }
 .pk-on .lyr { container-type: size; margin-top: 4px; gap: 4px; }
 .pk-on .lyr:not(.static) .ln { flex: none; font-size: 13px; line-height: 1.35; }
 .pk-on .lyr:not(.static) .ln .tr { display: none; }
 .pk-on .lyr:not(.static) .ln.now { font-size: 17px; }
 .pk-on .lyr:not(.static) .ln.now .tr { display: block; font-size: 13px; }
-/* 很矮的螢幕（小手機＋瀏覽器工具列）：按鈕壓扁、按鈕上的字收起 */
+/* 很矮的螢幕（小手機＋瀏覽器工具列）：按鈕壓扁 */
 @container (max-height: 320px) {
   .pk-on .pl { padding: 2px 10px 4px; }
   .pk-on .pl-cover { width: 36px; }
@@ -502,7 +500,7 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
   .pk-on .pl-time { font-size: 10px; line-height: 1.1; }
   .pk-on .pb { height: 34px; }
   .pk-on .pb.big { height: 38px; }
-  .pk-on .pb small { display: none; }
+  .pk-on .pico { width: 20px; height: 20px; }
 }
 /* 最矮（外觀的小螢幕）：封面、歌名、時間收起，歌詞優先 */
 @container (max-height: 220px) {
