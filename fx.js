@@ -1,7 +1,7 @@
 // 播放頁的全息干擾：照家裡算好的節拍資料擾動（server/beats.py）。不碰 <audio> 的聲音路徑。
 // 手法參考開源的切片錯位（PowerGlitch，MIT）與掃描帶，自己寫的輕量版：只動 transform、opacity、text-shadow。
 // 文字只做約 1px 的色散和抖一下；大力的撕裂留給封面和畫面上的干擾線。
-import { vault } from './vault.js?v=2612162126';
+import { vault } from './vault.js?v=2612162325';
 
 const cache = new Map();   // 曲目 id → { fps, level, beats }
 const HIT_MS = 140;        // 一下干擾持續多久

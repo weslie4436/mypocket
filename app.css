@@ -234,9 +234,9 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 .range::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6.5px; background: var(--inv); border: 0; }
 .range::-moz-range-thumb { width: 16px; height: 16px; background: var(--inv); border: 0; border-radius: 0; }
 .pl-time { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 12px; color: var(--holo-2); }
-.pl-btns { flex: none; width: 100%; max-width: 420px; margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr 1.3fr 1fr 1fr 1fr; gap: 6px; align-items: center; }
-.pb { height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 1px solid var(--holo-line); color: var(--holo); }
-.pb.big { height: 72px; background: var(--inv); color: var(--ink); border-color: var(--inv); }
+.pl-btns { flex: none; width: 100%; max-width: 420px; margin-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.pb { --s: min(56px, 13cqw); flex: none; width: var(--s); height: var(--s); padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 1px solid var(--holo-line); color: var(--holo); }
+.pb.big { --s: min(70px, 16cqw); background: var(--inv); color: var(--ink); border-color: var(--inv); }
 .pico { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .pk-on #bpad { background: var(--inv); color: var(--ink); border-color: var(--inv); }
 .pb.on { background: var(--inv); color: var(--ink); border-color: var(--inv); }
@@ -471,7 +471,8 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 .pk-stage { position: fixed; inset: 0; z-index: 4; display: flex; justify-content: center; background: var(--bg);
   padding: calc(var(--sat) + 6px) 8px calc(var(--sab) + 8px); }
 .pk-on .app { --sat: 0px; --sab: 0px; }
-.pk-focus { outline: 2px solid var(--holo) !important; outline-offset: -2px; box-shadow: 0 0 14px rgba(159,231,255,.55), inset 0 0 0 999px rgba(159,231,255,.08); }
+/* 按鍵游標：琥珀框＋內側墨色隔線，疊在反白按鈕和深色底上都看得到 */
+.pk-focus { outline: 3px solid var(--amber) !important; outline-offset: -3px; box-shadow: inset 0 0 0 5px var(--ink), 0 0 14px rgba(232,176,64,.75); }
 /* 掌機螢幕比較矮：底部播放中變窄、首頁投影台縮小、進入鈕和滑動提示收起來（A 就是進入） */
 /* 播放中那條收起來（START 播放／暫停，MENU 裡有「播放中」）；搜尋框收起來（按鍵打不了字，要找就收起控制器） */
 .pk-on .app { --mini: 0px; }
@@ -515,16 +516,16 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
   .pk-on .pl-prog { margin-top: 0; }
   .pk-on .range { height: 16px; }
   .pk-on .pl-time { font-size: 10px; line-height: 1.1; }
-  .pk-on .pb { height: 34px; }
-  .pk-on .pb.big { height: 38px; }
+  .pk-on .pb { --s: 34px; }
+  .pk-on .pb.big { --s: 40px; }
   .pk-on .pico { width: 20px; height: 20px; }
 }
 /* 最矮的小螢幕：封面、歌名、時間收起，歌詞優先 */
 @container (max-height: 220px) {
   .pk-on .pl-cover, .pk-on .pl-meta, .pk-on .pl-time { display: none; }
   .pk-on .lyr { grid-row: 2; margin-top: 0; }
-  .pk-on .pb { height: 28px; }
-  .pk-on .pb.big { height: 32px; }
+  .pk-on .pb { --s: 28px; }
+  .pk-on .pb.big { --s: 32px; }
 }
 /* 螢幕再矮就只留正在唱的那句 */
 @container (max-height: 100px) { .pk-on .lyr:not(.static) .ln:not(.now) { display: none; } }
