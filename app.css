@@ -206,6 +206,13 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 .m-tabs { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--holo-line); }
 .m-tab { min-height: 44px; font-size: 16px; color: var(--holo-2); }
 .m-tab.on { background: var(--inv); color: var(--ink); font-weight: 700; }
+.m-filter { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.m-g { min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid var(--holo-line); color: var(--holo); }
+.m-g b { font-family: var(--mono); font-size: 18px; }
+.m-g small { font-size: 11px; color: var(--holo-3); }
+.m-g.on { background: var(--inv); color: var(--ink); border-color: var(--inv); }
+.m-g.on small { color: var(--ink); }
+.pk-on .m-g { min-height: 30px; }
 .m-actions { display: flex; gap: 8px; }
 .m-actions .btn { flex: 1; }
 .rows { display: flex; flex-direction: column; }

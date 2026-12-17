@@ -1,11 +1,11 @@
 // 音樂：清單（歌曲／專輯／歌手）與播放頁。播放本身在 player.js，離開這頁歌也不停。
-import { sfx } from './sfx.js?v=2612171446';
-import { $, esc, fmtTime, toast, go } from './ui.js?v=2612171446';
-import { vault } from './vault.js?v=2612171446';
-import { player, GROUPS } from './player.js?v=2612171446';
-import { library } from './library.js?v=2612171446';
-import { parseLrc, rowAt } from './lyrics.js?v=2612171446';
-import { mountFx } from './fx.js?v=2612171446';
+import { sfx } from './sfx.js?v=2612171454';
+import { $, esc, fmtTime, toast, go } from './ui.js?v=2612171454';
+import { vault } from './vault.js?v=2612171454';
+import { player, GROUPS } from './player.js?v=2612171454';
+import { library } from './library.js?v=2612171454';
+import { parseLrc, rowAt } from './lyrics.js?v=2612171454';
+import { mountFx } from './fx.js?v=2612171454';
 
 const ui = { tab: 'songs', group: null, q: '', scroll: {} }; // 留在記憶體：回到音樂頁還在原地
 const coll = new Intl.Collator('zh-Hant-TW');
@@ -54,7 +54,9 @@ export function mountList(el) {
   const qi = el.querySelector('#mq');
   qi.value = ui.q;
 
+  let shownGroup = player.group;
   function render() {
+    shownGroup = player.group;
     el.querySelectorAll('.m-tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === ui.tab));
     const list = filtered();
     if (!library.music) {
@@ -74,9 +76,13 @@ export function mountList(el) {
       return;
     }
     if (ui.tab === 'songs') {
-      body.innerHTML = list.length ? `<div class="m-actions"><button class="btn" data-play="shuffle" type="button">隨機播放全部（${list.length}）</button></div>
-        <div class="rows" style="margin-top:6px">${list.map((t) => rowHTML(t)).join('')}</div>` : '<div class="empty">找不到符合的歌</div>';
-      body.dataset.ids = list.map((t) => t.id).join(',');
+      const g = player.group;
+      const songs = g === 'A' ? list : list.filter((t) => t.group === g);
+      // 分類跟播放頁右邊那顆是同一個：切這裡，下一首起也換；旁邊那顆＝隨機播這一類
+      body.innerHTML = `<div class="m-filter">${GROUPS.map((k) => `<button class="m-g${k === g ? ' on' : ''}" data-g="${k}" type="button" aria-label="${GROUP_LABEL[k]}"><b>${k}</b><small>${k === 'A' ? list.length : list.filter((t) => t.group === k).length}</small></button>`).join('')}
+        <button class="m-g shuf" data-play="shuffle" type="button" aria-label="隨機播放這一類">${MODE_ICON.shuffle}</button></div>
+        ${songs.length ? `<div class="rows" style="margin-top:6px">${songs.map((t) => rowHTML(t)).join('')}</div>` : '<div class="empty">找不到符合的歌</div>'}`;
+      body.dataset.ids = songs.map((t) => t.id).join(',');
       return;
     }
     const gs = groups(ui.tab);
@@ -106,19 +112,29 @@ export function mountList(el) {
     const ids = (body.dataset.ids || '').split(',').filter(Boolean);
     if (e.target.closest('#gback')) { sfx.back(); ui.group = null; render(); sc.scrollTop = ui.scroll.groups || 0; return; }
     if (grp) { sfx.select(); ui.scroll.groups = sc.scrollTop; ui.group = { key: ui.tab, name: grp.dataset.group }; render(); sc.scrollTop = 0; return; }
+    const gb = e.target.closest('[data-g]');
+    // 歌曲分頁點出來的清單沿用目前分類；專輯、歌手照那份清單（分類回到 A）
+    const group = !ui.group && ui.tab === 'songs' ? player.group : 'A';
+    if (gb) {
+      sfx.select();
+      if (player.setGroup(gb.dataset.g)) { render(); sc.scrollTop = 0; } else toast('這一類還沒有歌');
+      return;
+    }
     if (pl) {
       sfx.select();
-      if (pl.dataset.play === 'shuffle') { player.setShuffle(true); player.playList(ids); }
-      else { player.setShuffle(false); player.playList(ids, ids[0]); }
+      if (!ids.length) return;
+      if (pl.dataset.play === 'shuffle') { player.setShuffle(true); player.playList(ids, undefined, group); }
+      else { player.setShuffle(false); player.playList(ids, ids[0], group); }
       return;
     }
     if (row) {
       sfx.select();
       if (player.current && player.current.id === row.dataset.id) { if (!player.playing) player.toggle(); go('player'); return; }
-      player.playList(ids, row.dataset.id);
+      player.playList(ids, row.dataset.id, group);
     }
   });
   const offP = player.on((w) => {
+    if ((w === 'state' || w === 'track') && player.group !== shownGroup && ui.tab === 'songs' && !ui.group) { render(); return; }
     if (w !== 'track') return;
     el.querySelectorAll('.row.cur').forEach((r) => r.classList.remove('cur'));
     const cur = player.current && el.querySelector(`.row[data-id="${player.current.id}"]`);

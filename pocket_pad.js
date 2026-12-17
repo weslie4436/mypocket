@@ -3,7 +3,7 @@
 //   十字鍵：有自己按鍵操作的頁（首頁、書架、遊戲、閱讀、影片播放）照它的；其他頁用一個「游標」在按鈕之間移動
 //   A＝確定　B＝返回　L／R＝翻頁　START＝音樂播放／暫停　SELECT＝收起控制器　MENU＝選單（收起、回首頁）
 // 要看比較大畫面的頁（閱讀、看影片、基地）預設收起控制器，改用觸控；每一頁收不收記在這台。
-import { createPad, deviceHTML } from './pocket_shell.js?v=2612171446';
+import { createPad, deviceHTML } from './pocket_shell.js?v=2612171454';
 
 const OWN_KEYS = new Set(['home', 'games', 'books', 'read', 'watch']); // 這些頁自己聽方向鍵
 const TOUCH_FIRST = new Set(['read', 'watch', 'base']); // 預設收起控制器

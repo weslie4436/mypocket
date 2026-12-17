@@ -5,7 +5,7 @@
 // - 不用 Web Audio 播音樂；Media Session 給鎖定畫面與控制中心按鈕。
 // 播放規則：播放模式一顆鍵輪流切（順序循環→單曲循環→隨機循環）；隨機＝打亂一次；播超過 3 秒按上一首回到開頭。
 // 分類一顆鍵（A 全部／J／K／L 背景樂）：正在播的不中斷，下一首起換成那一類。
-import { vault } from './vault.js?v=2612171446';
+import { vault } from './vault.js?v=2612171454';
 
 const STORE = 'mypocket.player';
 const REPEATS = ['all', 'one'];
@@ -56,10 +56,10 @@ export const player = {
   },
 
   // 點一首歌：ids＝目前看到的那份清單
-  playList(ids, startId) {
+  playList(ids, startId, group = 'A') { // group：清單是哪一類篩出來的
     if (!ids.length) return;
     const first = startId || (this.shuffle ? ids[Math.floor(Math.random() * ids.length)] : ids[0]);
-    this.group = 'A'; // 自己點了清單，就照那份清單
+    this.group = group;
     this.base = ids.slice();
     this.queue = this.shuffle ? shuffled(ids, first) : ids.slice();
     this.idx = Math.max(0, this.queue.indexOf(first));
@@ -150,8 +150,8 @@ export const player = {
     const ids = [...this.tracks.values()].filter((t) => g === 'A' || t.group === g).map((t) => t.id);
     if (!ids.length) return 0;
     this.group = g;
-    this.base = ids;
-    this.rebuild();
+    if (this.current) { this.base = ids; this.rebuild(); }
+    else { this.save(); this.emit('state'); } // 還沒播過：只記分類，不要憑空冒出一首
     return ids.length;
   },
 
