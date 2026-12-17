@@ -279,8 +279,7 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 .pb.big { --s: min(70px, 16cqw); background: var(--inv); color: var(--ink); border-color: var(--inv); }
 .pico { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* 畫面大小鈕：控制器在＝箭頭往外撐開，收起了＝往內縮 */
-#bpad .i-in, html:not(.pk-on) #bpad .i-out { display: none; }
-html:not(.pk-on) #bpad .i-in { display: block; }
+.pb.grp { font-family: var(--mono); font-size: calc(var(--s) * .42); font-weight: 700; line-height: 1; }
 .pb.on { background: var(--inv); color: var(--ink); border-color: var(--inv); }
 .pb:active { filter: brightness(1.3); }
 

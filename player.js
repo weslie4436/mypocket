@@ -3,11 +3,13 @@
 // - ended 事件裡「立刻」換 src 並 play()，中間不能等任何網路請求（鎖定畫面沒有使用者手勢）。
 //   所以播放順序、每首的網址、媒體票都事先備好；票剩不到 1 小時就在背景先換。
 // - 不用 Web Audio 播音樂；Media Session 給鎖定畫面與控制中心按鈕。
-// 播放規則（F:\RG35XXSP\cairn\media.md）：隨機＝打亂一次；循環三段（全部→單曲→不循環）；播超過 3 秒按上一首回到開頭。
-import { vault } from './vault.js?v=2612171247';
+// 播放規則：播放模式一顆鍵輪流切（順序循環→單曲循環→隨機循環）；隨機＝打亂一次；播超過 3 秒按上一首回到開頭。
+// 分類一顆鍵（A 全部／J／K／L 背景樂）：正在播的不中斷，下一首起換成那一類。
+import { vault } from './vault.js?v=2612171446';
 
 const STORE = 'mypocket.player';
-const REPEATS = ['all', 'one', 'off'];
+const REPEATS = ['all', 'one'];
+export const GROUPS = ['A', 'J', 'K', 'L'];
 const audio = document.getElementById('audio');
 const listeners = new Set();
 
@@ -28,6 +30,7 @@ export const player = {
   idx: -1,
   shuffle: false,
   repeat: 'all',
+  group: 'A',
   startAt: 0, // 還原進度用：下次載入時跳到這裡
   retries: 0,
   wantPlay: false, // 使用者想不想讓它播（出錯重接時用）
@@ -35,6 +38,7 @@ export const player = {
   frozen: false, // 瀏覽器說在播、聲音其實停著（來電、別的 App 搶走聲音）
 
   get current() { return this.tracks.get(this.queue[this.idx]) || null; },
+  get mode() { return this.shuffle ? 'shuffle' : this.repeat === 'one' ? 'one' : 'all'; },
   get playing() { return !audio.paused && !audio.ended && !this.frozen; },
 
   on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
@@ -55,6 +59,7 @@ export const player = {
   playList(ids, startId) {
     if (!ids.length) return;
     const first = startId || (this.shuffle ? ids[Math.floor(Math.random() * ids.length)] : ids[0]);
+    this.group = 'A'; // 自己點了清單，就照那份清單
     this.base = ids.slice();
     this.queue = this.shuffle ? shuffled(ids, first) : ids.slice();
     this.idx = Math.max(0, this.queue.indexOf(first));
@@ -104,16 +109,9 @@ export const player = {
       return;
     }
     let i = this.idx + 1;
-    if (i >= this.queue.length) {
-      if (auto && this.repeat === 'off') { // 清單播完就停在最後一首開頭
-        audio.pause();
-        audio.currentTime = 0;
-        this.emit('state');
-        return;
-      }
-      i = 0;
-    }
-    this.idx = i;
+    // 切分類時還在播的那首不屬於新分類：播完就拿掉，繞回來才不會又聽到
+    if (this.base.length && !this.base.includes(this.queue[this.idx])) { this.queue.splice(this.idx, 1); i = this.idx; }
+    this.idx = i >= this.queue.length ? 0 : i;
     this.load(true);
   },
 
@@ -129,20 +127,32 @@ export const player = {
     audio.currentTime = Math.max(0, Math.min(audio.duration - 0.25, sec));
   },
 
-  setShuffle(on) {
-    this.shuffle = on;
+  // 照目前的 base 與隨機與否重排，正在播的那首留著當起點
+  rebuild() {
     const cur = this.queue[this.idx];
-    if (!this.base.length) { this.save(); this.emit('state'); return; }
-    this.queue = on ? shuffled(this.base, cur) : this.base.slice();
-    this.idx = cur ? this.queue.indexOf(cur) : 0;
+    if (this.base.length) {
+      if (this.shuffle) this.queue = shuffled(this.base, cur);
+      else this.queue = !cur || this.base.includes(cur) ? this.base.slice() : [cur, ...this.base];
+      this.idx = cur ? this.queue.indexOf(cur) : 0;
+    }
     this.save();
     this.emit('state');
   },
-
-  cycleRepeat() {
-    this.repeat = REPEATS[(REPEATS.indexOf(this.repeat) + 1) % REPEATS.length];
-    this.save();
-    this.emit('state');
+  setShuffle(on) { this.shuffle = on; if (on) this.repeat = 'all'; this.rebuild(); },
+  cycleMode() {
+    const next = { all: 'one', one: 'shuffle', shuffle: 'all' }[this.mode];
+    this.repeat = next === 'one' ? 'one' : 'all';
+    if (this.shuffle !== (next === 'shuffle')) this.setShuffle(next === 'shuffle');
+    else { this.save(); this.emit('state'); }
+  },
+  // 回傳這一類有幾首；沒有歌就不切
+  setGroup(g) {
+    const ids = [...this.tracks.values()].filter((t) => g === 'A' || t.group === g).map((t) => t.id);
+    if (!ids.length) return 0;
+    this.group = g;
+    this.base = ids;
+    this.rebuild();
+    return ids.length;
   },
 
   mediaSession() {
@@ -163,7 +173,7 @@ export const player = {
   },
 
   snapshot() {
-    return { base: this.base, queue: this.queue, idx: this.idx, shuffle: this.shuffle, repeat: this.repeat,
+    return { base: this.base, queue: this.queue, idx: this.idx, shuffle: this.shuffle, repeat: this.repeat, group: this.group,
       pos: Math.floor(audio.currentTime || 0), updated: this.updated };
   },
   save() {
@@ -187,7 +197,8 @@ export const player = {
     this.queue = s.queue;
     this.idx = typeof s.idx === 'number' ? s.idx : -1;
     this.shuffle = !!s.shuffle;
-    this.repeat = REPEATS.includes(s.repeat) ? s.repeat : 'all';
+    this.repeat = REPEATS.includes(s.repeat) && !s.shuffle ? s.repeat : 'all';
+    this.group = GROUPS.includes(s.group) ? s.group : 'A';
     this.startAt = s.pos || 0;
     this.updated = s.updated || 0;
     return true;

@@ -1,9 +1,9 @@
 // ?selftest：自動測音樂流程（清單、播放、換曲、循環三段、歌詞跟著換行）。
 // 靜音播放，不會吵；結果顯示在畫面上，也寫在 window.__selftest 給自動化讀。
-import { vault } from './vault.js?v=2612171247';
-import { player } from './player.js?v=2612171247';
-import { library } from './library.js?v=2612171247';
-import { parseLrc, rowAt } from './lyrics.js?v=2612171247';
+import { vault } from './vault.js?v=2612171446';
+import { player } from './player.js?v=2612171446';
+import { library } from './library.js?v=2612171446';
+import { parseLrc, rowAt } from './lyrics.js?v=2612171446';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (fn, ms = 15000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await fn()) return true; await wait(100); } return false; };
@@ -40,22 +40,18 @@ export async function run() {
     await until(() => a.currentTime > 3.3, 8000);
     player.prev();
     log(player.idx === 0 && a.currentTime < 1, '播超過 3 秒按上一首＝回到開頭');
-    // 循環三段
+    // 播放模式三段
     player.repeat = 'all';
-    player.cycleRepeat(); log(player.repeat === 'one', '循環：全部 → 單曲');
+    player.cycleMode(); log(player.mode === 'one', '模式：順序循環 → 單曲循環');
     a.currentTime = Math.max(0, a.duration - 1.2);
     await wait(2200);
     log(player.idx === 0 && !a.paused, '單曲循環：播完重播同一首');
-    player.cycleRepeat(); log(player.repeat === 'off', '循環：單曲 → 不循環');
+    player.cycleMode(); log(player.mode === 'shuffle', '模式：單曲循環 → 隨機循環');
+    player.cycleMode(); log(player.mode === 'all', '模式：隨機循環 → 順序循環');
     player.idx = ids.length - 1; player.load(true);
     await until(() => !a.paused && a.duration > 0);
     a.currentTime = Math.max(0, a.duration - 1.2);
-    log(await until(() => a.paused, 6000), '不循環：清單最後一首播完就停');
-    player.cycleRepeat(); log(player.repeat === 'all', '循環：不循環 → 全部');
-    player.idx = ids.length - 1; player.load(true);
-    await until(() => !a.paused && a.duration > 0);
-    a.currentTime = Math.max(0, a.duration - 1.2);
-    log(await until(() => player.idx === 0 && !a.paused, 6000), '全部循環：最後一首播完回到第一首');
+    log(await until(() => player.idx === 0 && !a.paused, 6000), '順序循環：最後一首播完回到第一首');
     // 隨機：打亂一次，目前這首排第一
     player.setShuffle(true);
     log(player.queue[player.idx] === ids[0] && player.queue.length === ids.length, '隨機：目前這首不變、清單長度不變');
