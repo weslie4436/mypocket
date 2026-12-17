@@ -1,1 +1,1 @@
-window.VAULT_ORIGIN = "https://evanescence-recycling-clock-reactions.trycloudflare.com";
+window.VAULT_ORIGIN = "https://boots-rehab-gdp-subjects.trycloudflare.com";
