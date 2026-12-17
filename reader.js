@@ -6,11 +6,11 @@
 // 圖頁書（漫畫）：右翻書點左邊／往右滑＝下一頁（和 FamiBook 一樣），新頁從翻的方向滑進來。
 //   整頁：整頁縮進螢幕。半頁：填滿螢幕，分兩段看（直拿時是左右兩半、右翻書右半先；橫拿時上下兩半）。
 // 點中間叫出控制列：書架、目錄（文字書）、字級／顯示方式、跳頁。
-import { sfx } from './sfx.js?v=2612171501';
-import { esc, toast, go, hashParams, wait } from './ui.js?v=2612171501';
-import { vault } from './vault.js?v=2612171501';
-import { library } from './library.js?v=2612171501';
-import { progress } from './progress.js?v=2612171501';
+import { sfx } from './sfx.js?v=2612171503';
+import { esc, toast, go, hashParams, wait } from './ui.js?v=2612171503';
+import { vault } from './vault.js?v=2612171503';
+import { library } from './library.js?v=2612171503';
+import { progress } from './progress.js?v=2612171503';
 
 const SIZES = [17, 19, 22];
 const SIZE_NAMES = ['小', '中', '大'];
@@ -103,10 +103,11 @@ function gestures(area, { tap, swipe }) {
 //   標題三級：章（# ，大 4px、左邊一條線）、節（## ，大 2px）、小標（### ，同內文大小的粗體）；都不孤零零留在頁底。
 //   條列（• 或「2. 」編號）：圓點／編號在前、內文整段往右一字（懸掛縮排）。表格／方框裡的字（| ）：往右一字、左邊一條直線。
 //   **粗體**：書上印粗體的字。
+//   註釋編號（上標 ¹²³）：跟著前一個字，不落在行首。
 //   字型跟掌機同一套（思源黑體），家裡照這本書用到的字切一份小的；拿不到就用系統字（排法不變）。
-// 文字檔格式由 F:\RG35XXSP\tools\book_text.py 產生（說明在 D:\Mybook\cairn\book-text-pipeline.md）。
-const ROT_IS_CLOSE = new Set('，。、；：？！）」』》〉…—·,.);:!?'.split('').map((c) => c.codePointAt(0)));
-const NO_LINE_START = new Set('，。、；：？！）」』》〉,.);:!?'.split('').map((c) => c.codePointAt(0)));
+// 文字檔格式由 F:\RG35XXSP\tools\book_text.py 產生（做法在 skill book-text，原理在 D:\Mybook\cairn\book-text-pipeline.md）。
+const ROT_IS_CLOSE = new Set('，。、；：？！）」』》〉…—·,.);:!?⁰¹²³⁴⁵⁶⁷⁸⁹⁺'.split('').map((c) => c.codePointAt(0)));
+const NO_LINE_START = new Set('，。、；：？！）」』》〉,.);:!?⁰¹²³⁴⁵⁶⁷⁸⁹⁺'.split('').map((c) => c.codePointAt(0)));
 const IS_OPEN = new Set('「『（《〈(“‘'.split('').map((c) => c.codePointAt(0)));
 const isWord = (c) => (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c === 39 || c === 45 || c === 37 || c === 46;
 const isWide = (c) => c >= 0x2E80 && !(c >= 0xFF61 && c <= 0xFFDC);
@@ -196,16 +197,28 @@ async function textReader(el, b) {
   pageEl.style.fontFamily = family;
   const LEN = text.length;
 
-  // 英數字寬：用畫布量（同一套字型），量過的記起來
-  const ctx = document.createElement('canvas').getContext('2d');
+  // 英數與符號的字寬：放進頁面裡夾在兩個中文字中間量（同一套字型），量過的記起來。
+  // 不用畫布量：畫布不知道這是中文內文，破折號「—」量出來是窄的（17px），排進內文卻是全形（19px），整行就凸出去。
+  const meter = document.createElement('span');
+  meter.style.cssText = `position:absolute;left:-9999px;top:0;visibility:hidden;white-space:pre;font-kerning:none;letter-spacing:0;font-family:${family}`;
+  body.appendChild(meter);
   const advCache = new Map();
+  const meterWidth = (t, fs, bd) => {
+    meter.style.fontSize = `${fs}px`;
+    meter.style.fontWeight = bd ? 700 : 400;
+    meter.textContent = t;
+    return meter.getBoundingClientRect().width;
+  };
   function adv(cp, ch, fs, bd) {
     if (isWide(cp)) return fs;
     const k = `${bd ? 'b' : 'r'}${fs}|${ch}`;
     let w = advCache.get(k);
     if (w === undefined) {
-      ctx.font = `${bd ? 700 : 400} ${fs}px ${family}`;
-      w = ctx.measureText(ch).width || fs / 3;
+      const kb = `${bd ? 'b' : 'r'}${fs}|`;
+      let base = advCache.get(kb);
+      if (base === undefined) advCache.set(kb, base = meterWidth('中中', fs, bd));
+      w = meterWidth(`中${ch}中`, fs, bd) - base;
+      if (!(w > 0)) w = fs / 3;
       advCache.set(k, w);
     }
     return w;
@@ -261,6 +274,8 @@ async function textReader(el, b) {
         let cut = us, w = x, c = n;
         // 開頭括號不留在行尾、句讀不落在行首：把前一個字一起帶到下一行
         if ((IS_OPEN.has(lastCp) || NO_LINE_START.has(cp)) && lastUnit > ls) { cut = lastUnit; w = x - lastW; c = n - lastN; }
+        // 帶走的那個字自己也是句讀（「…獎賞」²。」的「」」）：再往前帶，直到行首不是句讀
+        while (cut - 1 > ls && NO_LINE_START.has(text.codePointAt(cut))) { cut--; w -= adv(text.charCodeAt(cut), text[cut], fs, S.bold || bold[cut] === 1); c--; }
         while (cut - 1 > ls && IS_OPEN.has(text.charCodeAt(cut - 1))) { cut--; w -= adv(text.charCodeAt(cut), text[cut], fs, S.bold || bold[cut] === 1); c--; }
         push(ls, cut, w, c, false);
         ls = i = cut; x = 0; n = 0; lastCp = 0;
