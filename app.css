@@ -437,6 +437,10 @@ html:not(.pk-on) #bpad .i-in { display: block; }
   text-spacing-trim: space-all; text-autospace: no-autospace; font-variant-east-asian: normal; font-feature-settings: "halt" 0, "palt" 0, "chws" 0; }
 .rd-ln { position: absolute; white-space: pre; font-weight: 400; }
 .rd-ln.h { font-weight: 700; color: var(--text); }
+.rd-ln.h2 { color: var(--holo); }
+.rd-ln b { font-weight: 700; color: var(--text); }
+.rd-bul { color: var(--holo); }
+.rd-box { position: absolute; width: 2px; background: var(--holo); opacity: .5; }
 .rd-ln.c { color: var(--holo); opacity: .78; }
 .rd-hbar { position: absolute; width: 3px; background: var(--inv); }
 .rd-cbar { position: absolute; width: 2px; background: var(--holo); opacity: .45; }
@@ -456,6 +460,7 @@ html:not(.pk-on) #bpad .i-in { display: block; }
 .rd-toc-list button { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 16px; text-align: left; font-size: 16px; border-bottom: 1px solid rgba(159,231,255,.08); }
 .rd-toc-list button span { flex: 1; min-width: 0; line-height: 1.45; }
 .rd-toc-list button i { flex: none; font-style: normal; font-size: 12px; color: var(--holo-3); }
+.rd-toc-list button.sub { min-height: 42px; padding-left: 34px; font-size: 14.5px; color: var(--holo-2); }
 .rd-toc-list button.on { background: var(--inv); color: var(--ink); }
 .rd-toc-list button.on i { color: var(--ink); }
 
@@ -520,7 +525,7 @@ html:not(.pk-on) #bpad .i-in { display: block; }
 @keyframes vfx { 0% { opacity: 0; transform: scale(.94); } 12% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
 
 /* ================= 收進掌機（pocket_pad.js）================= */
-.pk-stage { position: fixed; inset: 0; z-index: 4; display: flex; justify-content: center; background: var(--bg);
+.pk-stage { position: fixed; inset: 0; z-index: 4; display: flex; justify-content: center; background: linear-gradient(var(--bg) 45%, #0e0e0e 45%);
   padding: var(--sat) 0 calc(var(--sab) + 8px); }
 .pk-on .app { --sat: 0px; --sab: 0px; }
 /* 按鍵游標：青色框＋內側墨色隔線，疊在反白按鈕和深色底上都看得到 */

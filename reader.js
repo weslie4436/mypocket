@@ -6,11 +6,11 @@
 // 圖頁書（漫畫）：右翻書點左邊／往右滑＝下一頁（和 FamiBook 一樣），新頁從翻的方向滑進來。
 //   整頁：整頁縮進螢幕。半頁：填滿螢幕，分兩段看（直拿時是左右兩半、右翻書右半先；橫拿時上下兩半）。
 // 點中間叫出控制列：書架、目錄（文字書）、字級／顯示方式、跳頁。
-import { sfx } from './sfx.js?v=2612171150';
-import { esc, toast, go, hashParams, wait } from './ui.js?v=2612171150';
-import { vault } from './vault.js?v=2612171150';
-import { library } from './library.js?v=2612171150';
-import { progress } from './progress.js?v=2612171150';
+import { sfx } from './sfx.js?v=2612171247';
+import { esc, toast, go, hashParams, wait } from './ui.js?v=2612171247';
+import { vault } from './vault.js?v=2612171247';
+import { library } from './library.js?v=2612171247';
+import { progress } from './progress.js?v=2612171247';
 
 const SIZES = [17, 19, 22];
 const SIZE_NAMES = ['小', '中', '大'];
@@ -96,11 +96,17 @@ function gestures(area, { tap, swipe }) {
 // ---------------------------------------------------------------- 文字書
 // 排版照掌機 booktext.c 一條一條搬（不交給瀏覽器斷行，Safari／Chrome 才會一樣、也才會跟掌機一樣整齊）：
 //   中文、全形標點一律一個字寬；英數用字型實際量。內文寬＝整數個字、置中。
-//   英數單字不拆；行尾放不下的句讀（，。」…）凸出邊界一個字；開頭括號（「（《）不留在行尾。
-//   內文首行縮兩字、行距 1.72、段後 0.42 字；標題大 4px、粗、行距 1.6、段前 0.9 段後 0.5、左邊一條線，不孤零零留在頁底；
-//   圖說小 4px、行距 1.6、淡色、左邊細線。分頁：一頁放得下就放，頁頂不留段距。
+//   英數單字、破折號「——」、刪節號「……」不拆；行尾放不下的句讀（，。」…）凸出邊界一個字；
+//   開頭括號（「（《）不留在行尾、句讀不落在行首（把前一個字一起帶到下一行）。
+//   左右對齊：一段裡除了最後一行，每行都撐到右邊界（不滿的差額平均分到字距）——夾英數的行、提早換行的行才不會參差。
+//   內文首行縮兩字、行距 1.72、段後 0.42 字；圖說小 4px、行距 1.6、淡色、左邊細線。分頁：一頁放得下就放，頁頂不留段距。
+//   標題三級：章（# ，大 4px、左邊一條線）、節（## ，大 2px）、小標（### ，同內文大小的粗體）；都不孤零零留在頁底。
+//   條列（• 或「2. 」編號）：圓點／編號在前、內文整段往右一字（懸掛縮排）。表格／方框裡的字（| ）：往右一字、左邊一條直線。
+//   **粗體**：書上印粗體的字。
 //   字型跟掌機同一套（思源黑體），家裡照這本書用到的字切一份小的；拿不到就用系統字（排法不變）。
+// 文字檔格式由 F:\RG35XXSP\tools\book_text.py 產生（說明在 D:\Mybook\cairn\book-text-pipeline.md）。
 const ROT_IS_CLOSE = new Set('，。、；：？！）」』》〉…—·,.);:!?'.split('').map((c) => c.codePointAt(0)));
+const NO_LINE_START = new Set('，。、；：？！）」』》〉,.);:!?'.split('').map((c) => c.codePointAt(0)));
 const IS_OPEN = new Set('「『（《〈(“‘'.split('').map((c) => c.codePointAt(0)));
 const isWord = (c) => (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c === 39 || c === 45 || c === 37 || c === 46;
 const isWide = (c) => c >= 0x2E80 && !(c >= 0xFF61 && c <= 0xFFDC);
@@ -132,11 +138,45 @@ function loadBookFont(id) {
   return fontCache.get(id);
 }
 
-// 樣式：0 內文、1 標題、2 圖說（同掌機 style_of）
+// 樣式：0 內文、1 章標題、2 圖說、3 節標題、4 小標（0–2 同掌機 style_of）
+const isHead = (st) => st === 1 || st === 3 || st === 4;
 function styleOf(st, size) {
   if (st === 1) { const fs = size + 4; return { fs, bold: true, lh: Math.round(fs * 1.6), before: size * 0.9, after: size * 0.5 }; }
+  if (st === 3) { const fs = size + 2; return { fs, bold: true, lh: Math.round(fs * 1.6), before: size * 0.9, after: size * 0.4 }; }
+  if (st === 4) return { fs: size, bold: true, lh: Math.round(size * 1.72), before: size * 0.6, after: size * 0.15 };
   if (st === 2) { const fs = size - 4; return { fs, bold: false, lh: Math.round(fs * 1.6), before: size * 0.2, after: size * 0.6 }; }
   return { fs: size, bold: false, lh: Math.round(size * 1.72), before: 0, after: size * 0.42 };
+}
+
+// 文字檔 → 乾淨的文字（記號拿掉）＋每段的樣式＋哪些字是粗體。
+// 一段一行。行首記號：「| 」表格／方框裡；「# 」「## 」「### 」三級標題；「【圖說】」圖說；「• 」條列。行內「**…**」粗體。
+function parseBook(raw) {
+  let text = '';
+  const paras = [];
+  const runs = [];
+  for (const rawLine of raw.split('\n')) {
+    let ln = rawLine.replace(/^[ \t]+/, '');
+    let st = 0, li = '', box = false;
+    if (ln.startsWith('| ')) { box = true; ln = ln.slice(2); }
+    if (ln.startsWith('### ')) { st = 4; ln = ln.slice(4); }
+    else if (ln.startsWith('## ')) { st = 3; ln = ln.slice(3); }
+    else if (ln.startsWith('# ')) { st = 1; ln = ln.slice(2); }
+    else if (ln.startsWith('【圖說】')) { st = 2; ln = ln.slice(4); }
+    else if (/^[•■●▪◆] ?/.test(ln)) { li = '•'; ln = ln.replace(/^[•■●▪◆] ?/, ''); }
+    else { const m = /^(\d{1,2}\.) /.exec(ln); if (m) { li = m[1]; ln = ln.slice(m[0].length); } } // 編號的條列
+    ln = ln.replace(/^　+/, '').replace(/\s+$/, '');
+    if (!ln) continue;
+    const s = text.length;
+    ln.split('**').forEach((part, k) => {
+      if (k % 2 && part) runs.push([text.length, text.length + part.length]);
+      text += part;
+    });
+    if (text.length > s) paras.push({ s, e: text.length, st, li, box });
+    text += '\n';
+  }
+  const bold = new Uint8Array(text.length + 1);
+  for (const [a, z] of runs) bold.fill(1, a, z);
+  return { text, paras, bold };
 }
 
 async function textReader(el, b) {
@@ -145,7 +185,7 @@ async function textReader(el, b) {
     Promise.race([loadBookFont(b.id), wait(20000).then(() => false)]),
   ]);
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || '拿不到這本書的文字');
-  const text = (await res.text()).replace(/\r\n?/g, '\n');
+  const { text, paras, bold } = parseBook((await res.text()).replace(/\r\n?/g, '\n'));
   const family = hasFont ? `${FONT}, ${FALLBACK}` : FALLBACK;
   const ctl = frame(el, b, 'text');
   const { $ } = ctl;
@@ -154,33 +194,17 @@ async function textReader(el, b) {
   const anim = $('ranim');
   const pageEl = $('rpage');
   pageEl.style.fontFamily = family;
-
-  // 段落：一段一行；「# 」標題、「【圖說】」圖說；開頭的空白與全形縮排去掉（排版會自己縮）
-  const paras = [];
-  for (let pos = 0; pos < text.length;) {
-    let e = text.indexOf('\n', pos);
-    if (e < 0) e = text.length;
-    let s = pos;
-    while (s < e && (text[s] === ' ' || text[s] === '\t')) s++;
-    let st = 0;
-    if (text.startsWith('# ', s)) { st = 1; s += 2; } else if (text.startsWith('【圖說】', s)) { st = 2; s += 4; }
-    while (s < e && text[s] === '　') s++;
-    let z = e;
-    while (z > s && /\s/.test(text[z - 1])) z--;
-    if (z > s) paras.push({ s, e: z, st });
-    pos = e + 1;
-  }
   const LEN = text.length;
 
   // 英數字寬：用畫布量（同一套字型），量過的記起來
   const ctx = document.createElement('canvas').getContext('2d');
   const advCache = new Map();
-  function adv(cp, ch, fs, bold) {
+  function adv(cp, ch, fs, bd) {
     if (isWide(cp)) return fs;
-    const k = `${bold ? 'b' : 'r'}${fs}|${ch}`;
+    const k = `${bd ? 'b' : 'r'}${fs}|${ch}`;
     let w = advCache.get(k);
     if (w === undefined) {
-      ctx.font = `${bold ? 700 : 400} ${fs}px ${family}`;
+      ctx.font = `${bd ? 700 : 400} ${fs}px ${family}`;
       w = ctx.measureText(ch).width || fs / 3;
       advCache.set(k, w);
     }
@@ -190,44 +214,64 @@ async function textReader(el, b) {
   let size = Math.min(2, Math.max(0, +(localStorage.getItem(SIZE_STORE) ?? 1)));
   let lines = [], pageFirst = [0], pages = 1, page = 0, heads = [], X0 = 18, AVAIL = 300;
   const saved = progress.get('book', b.id);
-  let anchor = saved && saved.len === LEN ? saved.off : 0; // 目前這頁第一個字
+  // 目前這頁第一個字。書的文字重新校對過（總字數變了）：照原本讀到的比例接回去，不要掉回第一頁
+  let anchor = 0;
+  if (saved && saved.len > 0 && saved.off > 0) anchor = saved.len === LEN ? saved.off : Math.min(LEN - 1, Math.round((saved.off / saved.len) * LEN));
 
-  // 一段排成好幾行（同掌機 layout_para）
+  // 一段排成好幾行（同掌機 layout_para，多了懸掛縮排、行首行尾禁則、每行的實際寬度）
   function layoutPara(p) {
-    const { fs, bold } = styleOf(p.st, SIZES[size]);
-    const avail = p.st === 2 ? AVAIL - 12 : AVAIL;
-    let indent = p.st === 0;
+    const B = SIZES[size];
+    const S = styleOf(p.st, B);
+    const fs = S.fs;
+    const pad = (p.box ? B : 0) + (p.li ? (p.li.length > 2 ? 2 * B : B) : 0) + (p.st === 2 ? 12 : 0); // 條列：圓點／一位數編號佔一字，兩位數佔兩字
+    const avail = AVAIL - pad;
+    let indent = p.st === 0 && !p.li && !p.box;
     let x = indent ? 2 * fs : 0;
-    let ls = p.s, lastUnit = p.s, lastCp = 0, first = true;
-    const push = (s, e) => { lines.push({ s, e, st: p.st, indent, first }); indent = false; first = false; };
+    let ls = p.s, first = true, n = 0;
+    let lastUnit = p.s, lastCp = 0, lastW = 0, lastN = 0;
+    // w＝這行的字實際佔的寬度（不含首行縮排、不含凸出去的句讀、不含行尾空白），n＝字數；左右對齊靠它算字距
+    const push = (s, e, w, cnt, hang) => {
+      if (indent) w -= 2 * fs;
+      while (e > s + 1 && text.charCodeAt(e - 1) === 32) { e--; w -= adv(32, ' ', fs, S.bold); cnt--; }
+      lines.push({ s, e, st: p.st, indent, first, li: p.li, box: p.box, pad, w, n: cnt, hang, last: false, room: avail });
+      indent = false; first = false;
+    };
     let i = p.s;
     while (i < p.e) {
       const cp = text.codePointAt(i);
+      if (cp === 32 && i === ls && i > p.s) { ls = ++i; continue; } // 換行後行首的空白不要
       const us = i;
       let ue = i + (cp > 0xFFFF ? 2 : 1);
-      let uw = adv(cp, text.slice(us, ue), fs, bold);
+      const bd = S.bold || bold[i] === 1;
+      let uw = adv(cp, text.slice(us, ue), fs, bd);
+      let cnt = 1;
       const word = isWord(cp) && cp !== 46;
       if (word) { // 英數單字整個一起
-        while (ue < p.e && isWord(text.charCodeAt(ue))) { uw += adv(text.charCodeAt(ue), text[ue], fs, bold); ue++; }
+        while (ue < p.e && isWord(text.charCodeAt(ue))) { uw += adv(text.charCodeAt(ue), text[ue], fs, bd); ue++; cnt++; }
+      } else if ((cp === 0x2014 || cp === 0x2026) && ue < p.e && text.charCodeAt(ue) === cp) { // —— …… 不拆
+        uw += adv(cp, text[ue], fs, bd); ue++; cnt++;
       }
       if (x + uw > avail + 0.5 && i > ls) {
-        if (!word && ROT_IS_CLOSE.has(cp) && x + uw <= avail + fs) { // 句讀凸出去，這行到此為止
-          push(ls, ue);
-          ls = i = ue; x = 0; lastCp = 0;
+        const nextCp = ue < p.e ? text.codePointAt(ue) : 0;
+        if (cnt === 1 && ROT_IS_CLOSE.has(cp) && x + uw <= avail + fs && !NO_LINE_START.has(nextCp)) { // 句讀凸出去，這行到此為止
+          push(ls, ue, x, n, true);
+          ls = i = ue; x = 0; n = 0; lastCp = 0;
           continue;
         }
-        let cut = us;
-        if (IS_OPEN.has(lastCp) && lastUnit > ls) cut = lastUnit; // 開頭括號不留在行尾
-        push(ls, cut);
-        ls = i = cut; x = 0; lastCp = 0;
+        let cut = us, w = x, c = n;
+        // 開頭括號不留在行尾、句讀不落在行首：把前一個字一起帶到下一行
+        if ((IS_OPEN.has(lastCp) || NO_LINE_START.has(cp)) && lastUnit > ls) { cut = lastUnit; w = x - lastW; c = n - lastN; }
+        while (cut - 1 > ls && IS_OPEN.has(text.charCodeAt(cut - 1))) { cut--; w -= adv(text.charCodeAt(cut), text[cut], fs, S.bold || bold[cut] === 1); c--; }
+        push(ls, cut, w, c, false);
+        ls = i = cut; x = 0; n = 0; lastCp = 0;
         continue;
       }
-      x += uw;
-      lastUnit = us;
-      lastCp = cp;
+      x += uw; n += cnt;
+      lastUnit = us; lastCp = cp; lastW = uw; lastN = cnt;
       i = ue;
     }
-    if (i > ls || ls === p.s) push(ls, p.e);
+    if (i > ls || ls === p.s) push(ls, p.e, x, n, false);
+    lines[lines.length - 1].last = true;
   }
 
   function layout() {
@@ -250,12 +294,18 @@ async function textReader(el, b) {
         pg++;
         pageFirst[pg] = i;
         y = 0; pre = 0;
-        const P = lines[i - 1];
-        if (P && P.st === 1 && pageFirst[pg - 1] < i - 1) { // 上一行是標題：帶到這頁
-          P.page = pg; P.y = 0;
-          pageFirst[pg] = i - 1;
-          const HS = styleOf(1, fs);
-          y = HS.lh + (L.first ? HS.after + S.before : 0);
+        // 上面是標題（可能連著兩級、各一行）：整組帶到這頁
+        let k = i;
+        while (L.first && k - 1 > pageFirst[pg - 1] && isHead(lines[k - 1].st) && lines[k - 1].first && i - k < 3) k--;
+        if (k < i) {
+          pageFirst[pg] = k;
+          for (let m = k; m < i; m++) {
+            const HS = styleOf(lines[m].st, fs);
+            if (m > k) y += styleOf(lines[m - 1].st, fs).after + HS.before;
+            lines[m].page = pg; lines[m].y = y;
+            y += HS.lh;
+          }
+          pre = styleOf(lines[i - 1].st, fs).after + S.before;
         }
       }
       y += pre;
@@ -266,11 +316,12 @@ async function textReader(el, b) {
     pages = lines.length ? pg + 1 : 1;
     heads = [];
     lines.forEach((L, i) => {
-      if (L.st !== 1 || !L.first) return;
+      if ((L.st !== 1 && L.st !== 3) || !L.first) return;
       let e = L.e;
-      for (let k = i + 1; k < lines.length && lines[k].st === 1 && !lines[k].first; k++) e = lines[k].e;
-      heads.push({ page: L.page, text: text.slice(L.s, e), off: L.s });
+      for (let k = i + 1; k < lines.length && lines[k].st === L.st && !lines[k].first; k++) e = lines[k].e;
+      heads.push({ page: L.page, text: text.slice(L.s, e), off: L.s, sub: L.st === 3 });
     });
+    if (!heads.some((h) => !h.sub)) heads.forEach((h) => { h.sub = false; }); // 整本沒有章標題：節就是最上層
     $('rjump').max = pages;
   }
   function pageOf(off) { // 最後一個開頭 <= off 的行在第幾頁
@@ -281,26 +332,58 @@ async function textReader(el, b) {
   const offOf = (pg) => lines[pageFirst[pg]]?.s ?? 0;
   function chapterOf(pg) { // 這頁第一行所在的章（同掌機 bt_heading_of）
     let t = '';
-    for (const h of heads) { if (h.page <= pg && h.off <= offOf(pg)) t = h.text; else if (h.page > pg) break; }
+    for (const h of heads) { if (h.sub) continue; if (h.page <= pg && h.off <= offOf(pg)) t = h.text; else if (h.page > pg) break; }
     return t || b.title;
   }
 
+  // 一行的字（粗體包起來）
+  function lineHtml(L) {
+    let out = '';
+    for (let i = L.s; i < L.e;) {
+      let j = i;
+      while (j < L.e && bold[j] === bold[i]) j++;
+      const t = esc(text.slice(i, j));
+      out += bold[i] ? `<b>${t}</b>` : t;
+      i = j;
+    }
+    return out;
+  }
+  // 左右對齊：不是段落最後一行、也不是標題 → 差額平均分到字距（凸出去的句讀不算在內）
+  function spacingOf(L, fs) {
+    if (L.last || isHead(L.st)) return 0;
+    const gaps = L.hang ? L.n : L.n - 1;
+    const slack = L.room - (L.indent ? 2 * fs : 0) - L.w;
+    if (gaps < 4 || slack < 0.2 || slack / gaps > fs * 0.18) return 0; // 差太多（英文長字被擠到下一行）就不硬撐，字距太開更難看
+    return slack / gaps;
+  }
+
   function draw() {
-    const fs = SIZES[size];
+    const B = SIZES[size];
     const out = [];
+    let boxEnd = -1; // 上一行（同一頁）方框直線畫到哪
     for (let i = pageFirst[page]; i < lines.length && lines[i].page === page; i++) {
       const L = lines[i];
-      const S = styleOf(L.st, fs);
-      const t = esc(text.slice(L.s, L.e));
+      const S = styleOf(L.st, B);
       const top = 10 + L.y;
+      const left = X0 + L.pad + (L.indent ? 2 * S.fs : 0);
+      const sp = spacingOf(L, S.fs);
+      const css = `left:${left}px;top:${top}px;font-size:${S.fs}px;line-height:${S.lh}px${sp ? `;letter-spacing:${sp.toFixed(3)}px` : ''}`;
+      if (L.box) { // 方框裡：左邊一條直線，上下行連起來
+        const y0 = boxEnd >= 0 ? boxEnd : top;
+        out.push(`<i class="rd-box" style="left:${X0 + 2}px;top:${y0}px;height:${top + S.lh - y0}px"></i>`);
+        boxEnd = top + S.lh;
+      } else boxEnd = -1;
+      if (L.li && L.first) out.push(`<div class="rd-ln rd-bul" style="left:${X0 + (L.box ? B : 0)}px;top:${top}px;font-size:${S.fs}px;line-height:${S.lh}px">${esc(L.li)}</div>`);
       if (L.st === 1) {
         out.push(`<i class="rd-hbar" style="left:${X0 - 12}px;top:${top + (S.lh - S.fs) / 2}px;height:${S.fs}px"></i>`);
-        out.push(`<div class="rd-ln h" style="left:${X0}px;top:${top}px;font-size:${S.fs}px;line-height:${S.lh}px">${t}</div>`);
+        out.push(`<div class="rd-ln h h1" data-i="${i}" style="${css}">${lineHtml(L)}</div>`);
+      } else if (L.st === 3 || L.st === 4) {
+        out.push(`<div class="rd-ln h ${L.st === 3 ? 'h2' : 'h3'}" data-i="${i}" style="${css}">${lineHtml(L)}</div>`);
       } else if (L.st === 2) {
         out.push(`<i class="rd-cbar" style="left:${X0}px;top:${top}px;height:${S.lh}px"></i>`);
-        out.push(`<div class="rd-ln c" style="left:${X0 + 12}px;top:${top}px;font-size:${S.fs}px;line-height:${S.lh}px">${t}</div>`);
+        out.push(`<div class="rd-ln c" data-i="${i}" style="${css}">${lineHtml(L)}</div>`);
       } else {
-        out.push(`<div class="rd-ln" style="left:${X0 + (L.indent ? 2 * S.fs : 0)}px;top:${top}px;font-size:${S.fs}px;line-height:${S.lh}px">${t}</div>`);
+        out.push(`<div class="rd-ln" data-i="${i}" style="${css}">${lineHtml(L)}</div>`);
       }
     }
     pageEl.innerHTML = out.join('');
@@ -349,7 +432,7 @@ async function textReader(el, b) {
   $('rtocb').onclick = () => {
     sfx.select();
     toc.innerHTML = `<div class="rd-toc-h"><b>目錄</b><button class="btn small" id="rtocx" type="button">關閉</button></div>
-      <div class="rd-toc-list">${heads.length ? heads.map((h, k) => `<button type="button" data-k="${k}" class="${h.page <= page && (heads[k + 1]?.page ?? Infinity) > page ? 'on' : ''}"><span>${esc(h.text)}</span><i class="mono">${h.page + 1}</i></button>`).join('') : '<div class="empty">這本書沒有章節標題</div>'}</div>`;
+      <div class="rd-toc-list">${heads.length ? heads.map((h, k) => `<button type="button" data-k="${k}" class="${h.sub ? 'sub ' : ''}${h.page <= page && (heads[k + 1]?.page ?? Infinity) > page ? 'on' : ''}"><span>${esc(h.text)}</span><i class="mono">${h.page + 1}</i></button>`).join('') : '<div class="empty">這本書沒有章節標題</div>'}</div>`;
     toc.hidden = false;
     toc.querySelector('.on')?.scrollIntoView({ block: 'center' });
     toc.querySelector('#rtocx').onclick = () => { toc.hidden = true; };
@@ -381,7 +464,7 @@ async function textReader(el, b) {
   relayout();
   // 測試用：自我檢查看得到
   window.__reader = { kind: 'text', font: hasFont, get page() { return page; }, get pages() { return pages; }, get anchor() { return anchor; },
-    get lines() { return lines; }, get avail() { return AVAIL; }, get x0() { return X0; }, turn: (d) => turn(page + d, d), setSize: (k) => segs[k].click() };
+    get lines() { return lines; }, get avail() { return AVAIL; }, get x0() { return X0; }, get heads() { return heads; }, get len() { return LEN; }, lineText: (L) => text.slice(L.s, L.e), turn: (d) => turn(page + d, d), setSize: (k) => segs[k].click() };
   return () => {
     offG();
     document.removeEventListener('keydown', onKey, true);

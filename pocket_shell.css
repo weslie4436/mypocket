@@ -60,3 +60,33 @@
 .pk-handle.up { position: fixed; left: calc(50% - 46px); bottom: calc(max(env(safe-area-inset-bottom, 0px), 8px) + 2px); z-index: 80;
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .pk-handle[hidden] { display: none; }
+
+/* ---------- 按鍵外觀：使用者畫的實體鍵圖（pad/，tools/cut_pad.py 切的）。
+   版面與觸控框照舊，圖可以比框大一點（超出的部分一樣按得到），所以螢幕不會變小。 */
+.device .k { position: relative; background: none; border: 0; box-shadow: none; color: transparent; }
+.device .k::before, .device .dpad::before, .pk-handle.down::before { content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  background: var(--img) center / 100% 100% no-repeat; }
+.device .k.on { background: none; transform: none; }
+.device .k.on::before, .pk-handle.down:active::before { filter: brightness(1.7); transform: translate(-50%, calc(-50% + 1.5px)) scale(.96); }
+.device .sh::before { width: 100px; height: 45px; }
+.device [data-in="l"] { --img: url(pad/l.webp); }
+.device [data-in="r"] { --img: url(pad/r.webp); }
+.device .face .k { position: absolute; }
+.device .face .k::before { width: 112%; height: 111%; }
+.device .f-x { --img: url(pad/x.webp); } .device .f-y { --img: url(pad/y.webp); }
+.device .f-a { --img: url(pad/a.webp); } .device .f-b { --img: url(pad/b.webp); }
+.device .sys .k { width: 80px; padding: 0; }
+.device .sys .k::before { width: 87px; height: 35px; }
+.device [data-in="select"] { --img: url(pad/select.webp); }
+.device [data-in="menu"] { --img: url(pad/menu.webp); }
+.device [data-in="start"] { --img: url(pad/start.webp); }
+.device .dpad { --img: url(pad/dpad.webp); }
+.device .dpad::before { width: 104%; height: 105.5%; }
+.device .dpad .arm, .device .dpad .hub { display: none; }
+.device .dpad .dir { color: transparent; z-index: 1; }
+.device .dpad .dir.on { background: radial-gradient(closest-side, rgba(127,216,255,.6), transparent); }
+/* 收起控制器那顆（在掌機上的）；叫回來的那顆浮在內容上，維持全息風 */
+.pk-handle.down { position: relative; background: none; border: 0; --img: url(pad/fold.webp); }
+.pk-handle.down::before { width: 95px; height: 46px; }
+.pk-handle.down:active { background: none; }
+.pk-handle.down svg { display: none; }

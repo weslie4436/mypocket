@@ -1,11 +1,11 @@
 // 音樂：清單（歌曲／專輯／歌手）與播放頁。播放本身在 player.js，離開這頁歌也不停。
-import { sfx } from './sfx.js?v=2612171150';
-import { $, esc, fmtTime, toast, go } from './ui.js?v=2612171150';
-import { vault } from './vault.js?v=2612171150';
-import { player } from './player.js?v=2612171150';
-import { library } from './library.js?v=2612171150';
-import { parseLrc, rowAt } from './lyrics.js?v=2612171150';
-import { mountFx } from './fx.js?v=2612171150';
+import { sfx } from './sfx.js?v=2612171247';
+import { $, esc, fmtTime, toast, go } from './ui.js?v=2612171247';
+import { vault } from './vault.js?v=2612171247';
+import { player } from './player.js?v=2612171247';
+import { library } from './library.js?v=2612171247';
+import { parseLrc, rowAt } from './lyrics.js?v=2612171247';
+import { mountFx } from './fx.js?v=2612171247';
 
 const ui = { tab: 'songs', group: null, q: '', scroll: {} }; // 留在記憶體：回到音樂頁還在原地
 const coll = new Intl.Collator('zh-Hant-TW');
