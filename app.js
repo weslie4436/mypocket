@@ -1,19 +1,19 @@
 // 口袋門面外殼：換頁（網址 # 的 v＝畫面）、頂列連線狀態、底部播放中、鑰匙。
 // 整個門面是單頁：離開音樂頁歌不能停，所以只有進遊戲（play.html）才整頁跳轉。
-import { $, esc, toast, go, hashParams, wait } from './ui.js?v=2612170140';
-import './no_zoom.js?v=2612170140';
-import { sfx } from './sfx.js?v=2612170140';
-import { vault, startPing } from './vault.js?v=2612170140';
-import { player } from './player.js?v=2612170140';
-import { library } from './library.js?v=2612170140';
-import * as home from './home.js?v=2612170140';
-import * as music from './music.js?v=2612170140';
-import * as games from './games.js?v=2612170140';
-import * as settings from './settings.js?v=2612170140';
-import * as books from './books.js?v=2612170140';
-import * as reader from './reader.js?v=2612170140';
-import * as videos from './videos.js?v=2612170140';
-import { mountPocketPad } from './pocket_pad.js?v=2612170140';
+import { $, esc, toast, go, hashParams, wait } from './ui.js?v=2612171026';
+import './no_zoom.js?v=2612171026';
+import { sfx } from './sfx.js?v=2612171026';
+import { vault, startPing } from './vault.js?v=2612171026';
+import { player } from './player.js?v=2612171026';
+import { library } from './library.js?v=2612171026';
+import * as home from './home.js?v=2612171026';
+import * as music from './music.js?v=2612171026';
+import * as games from './games.js?v=2612171026';
+import * as settings from './settings.js?v=2612171026';
+import * as books from './books.js?v=2612171026';
+import * as reader from './reader.js?v=2612171026';
+import * as videos from './videos.js?v=2612171026';
+import { mountPocketPad } from './pocket_pad.js?v=2612171026';
 
 const VIEWS = {
   home: { title: '口袋', mount: (el, o) => home.mount(el, o) },
@@ -98,12 +98,18 @@ vault.onChange(() => {
 });
 
 // ---------- 底部：播放中 ----------
+let miniMin = localStorage.getItem('mypocket.miniMin') === '1';
 function renderMini() {
   const t = player.current;
   const v = $('app').dataset.view;
   const show = !!t && !['player', 'base', 'read', 'watch'].includes(v);
+  const min = show && miniMin;
   $('mini').hidden = !show;
-  $('app').classList.toggle('no-mini', !show);
+  $('mini').classList.toggle('min', min);
+  $('mini').classList.toggle('playing', player.playing);
+  $('app').classList.toggle('no-mini', !show || min); // 收合成唱片就不用替播放條留位置
+  $('app').classList.toggle('mini-min', min);
+  $('mini-open').setAttribute('aria-label', min ? '展開播放條' : '開啟播放頁');
   if (!t) return;
   $('mini-title').textContent = t.title;
   $('mini-artist').textContent = t.artist;
@@ -111,7 +117,24 @@ function renderMini() {
   $('mini-play').innerHTML = player.playing ? '<i class="ico-pause"></i>' : '<i class="ico-play"></i>';
   $('mini-play').setAttribute('aria-label', player.playing ? '暫停' : '播放');
 }
-$('mini-open').onclick = () => { sfx.select(); go('player'); };
+$('mini-open').onclick = () => { if (miniMin) { sfx.move(); setMiniMin(false); return; } sfx.select(); go('player'); };
+// 收合：播放條 ↔ 右下角的黑膠＋播放小方塊（記住上次的樣子）
+$('mini-fold').onclick = () => { sfx.back(); setMiniMin(true); };
+function setMiniMin(on) {
+  miniMin = on;
+  localStorage.setItem('mypocket.miniMin', on ? '1' : '');
+  if (on && !localStorage.getItem('mypocket.miniHint')) { localStorage.setItem('mypocket.miniHint', '1'); toast('點唱片展開'); }
+  renderMini();
+}
+// 往右滑也能收起
+let swipe = null, swiped = false;
+$('mini').addEventListener('pointerdown', (e) => { swiped = false; swipe = { x: e.clientX, y: e.clientY }; });
+$('mini').addEventListener('pointermove', (e) => {
+  if (!swipe || miniMin || e.clientX - swipe.x < 50 || Math.abs(e.clientY - swipe.y) > 40) return;
+  swipe = null; swiped = true; sfx.back(); setMiniMin(true);
+});
+for (const ev of ['pointerup', 'pointercancel']) $('mini').addEventListener(ev, () => { swipe = null; });
+$('mini').addEventListener('click', (e) => { if (swiped) { swiped = false; e.stopPropagation(); e.preventDefault(); } }, true); // 滑完那一下不算點
 $('mini-play').onclick = () => { sfx.move(); player.toggle(); };
 $('mini-next').innerHTML = '<i class="ico-next"></i>';
 $('mini-next').onclick = () => { sfx.move(); player.next(); };
@@ -137,6 +160,7 @@ pocket = mountPocketPad({
   view: () => $('app').dataset.view,
   go, sfx, toast,
   togglePlay: () => player.toggle(),
+  toggleMini: () => { if ($('mini').hidden) toast('這一頁沒有播放條'); else { sfx.move(); setMiniMin(!miniMin); } },
   nowPlaying: () => player.current?.title || '',
 });
 window.__pocket = pocket; // 測試用
@@ -165,4 +189,4 @@ document.addEventListener('visibilitychange', checkUpdate);
 window.addEventListener('pageshow', (e) => { if (e.persisted) checkUpdate(); });
 
 // ?selftest：自動測音樂流程（cairn/PLAN.md 階段 2 驗收）
-if (new URLSearchParams(location.search).has('selftest')) import('./selftest.js?v=2612170140').then((m) => m.run());
+if (new URLSearchParams(location.search).has('selftest')) import('./selftest.js?v=2612171026').then((m) => m.run());

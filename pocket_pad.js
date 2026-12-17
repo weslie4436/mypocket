@@ -3,7 +3,7 @@
 //   十字鍵：有自己按鍵操作的頁（首頁、書架、遊戲、閱讀、影片播放）照它的；其他頁用一個「游標」在按鈕之間移動
 //   A＝確定　B＝返回　L／R＝翻頁　START＝音樂播放／暫停　SELECT＝收起控制器　MENU＝選單（收起、回首頁）
 // 要看比較大畫面的頁（閱讀、看影片、基地）預設收起控制器，改用觸控；每一頁收不收記在這台。
-import { createPad, deviceHTML } from './pocket_shell.js?v=2612170140';
+import { createPad, deviceHTML } from './pocket_shell.js?v=2612171026';
 
 const OWN_KEYS = new Set(['home', 'games', 'books', 'read', 'watch']); // 這些頁自己聽方向鍵
 const TOUCH_FIRST = new Set(['read', 'watch', 'base']); // 預設收起控制器
@@ -11,7 +11,7 @@ const KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'Arrow
 const FOCUSABLE = 'button:not([disabled]), a[href], [data-pk-focus]';
 const chevron = (d) => `<svg viewBox="0 0 40 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 
-export function mountPocketPad({ app, view, go, sfx, toast, togglePlay, nowPlaying }) {
+export function mountPocketPad({ app, view, go, sfx, toast, togglePlay, toggleMini, nowPlaying }) {
   const $ = (id) => document.getElementById(id);
   const stage = document.createElement('div');
   stage.className = 'pk-stage';
@@ -69,7 +69,7 @@ export function mountPocketPad({ app, view, go, sfx, toast, togglePlay, nowPlayi
   const inMini = (el) => !!el && $('mini').contains(el);
   let fromView = null; // 跳到播放條之前停在哪
   function toMini() {
-    const open = miniButtons()[0];
+    const open = miniButtons().find((b) => b.id === 'mini-open');
     if (!open) return false;
     if (focusEl && !inMini(focusEl)) fromView = focusEl;
     setFocus(open);
@@ -153,12 +153,14 @@ export function mountPocketPad({ app, view, go, sfx, toast, togglePlay, nowPlayi
   // 方向鍵按住會連發（跟掌機一樣）
   let rep = null;
   const stopRepeat = () => { clearTimeout(rep?.t); clearInterval(rep?.i); rep = null; };
+  stage.querySelector('.f-y').dataset.in = 'y'; // 口袋裡 Y＝收合播放條（B 照樣返回；遊戲裡的 Y 不受影響）
   const pad = createPad({
     screen: app, stage, menuHost: hm,
     actions: {
       down(n) {
         if (n === 'select') { sfx.back(); setWanted(false); toast('控制器收起來了，下面的箭頭叫回來'); return false; }
         if (n === 'start') { if (nowPlaying()) { sfx.move(); togglePlay(); } else toast('還沒有播放中的歌'); return false; }
+        if (n === 'y') { toggleMini(); return false; }
         if (!['up', 'down', 'left', 'right', 'a', 'b', 'l', 'r'].includes(n)) return false; // 存檔、快轉這類是遊戲用的
         act(n);
         if (n in KEY || n === 'l' || n === 'r') {

@@ -149,6 +149,7 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 .h-enter { position: absolute; left: 50%; top: calc(7% + var(--hm) + 162px); transform: translateX(-50%); min-width: 160px; }
 .h-hint { position: absolute; left: 0; right: 0; bottom: calc(var(--mini) + var(--sab) + 14px); text-align: center; font-size: 12px; color: var(--holo-3); }
 .app.no-mini .h-hint { bottom: calc(var(--sab) + 14px); }
+.app:not(.no-mini) .h-hint { display: none; } /* 有播放條時擺不下，免得疊在「進入」鈕上 */
 .whiteout { position: absolute; inset: 0; background: #e8fbff; opacity: 0; pointer-events: none; z-index: 31; }
 .keycard { position: absolute; left: 16px; right: 16px; bottom: calc(var(--sab) + 40px); padding: 16px; z-index: 5; }
 .keycard p { font-size: 15px; color: var(--holo-2); line-height: 1.6; margin-bottom: 10px; }
@@ -165,6 +166,29 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 .mini-text small { font-size: 12px; color: rgba(8,22,26,.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mini-btn { flex: none; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; }
 .mini-prog { position: absolute; left: 0; bottom: -1px; height: 3px; background: var(--ink); width: 0; }
+.mini { touch-action: pan-y; }
+.mini-fold { flex: none; width: 30px; height: 100%; display: flex; align-items: center; justify-content: center; border-right: 1px solid rgba(8,22,26,.25); }
+.mini-fold::before { content: ""; width: 9px; height: 9px; border: solid var(--ink); border-width: 2.5px 2.5px 0 0; transform: translateX(-2px) rotate(45deg); }
+/* 收合：右下角一顆黑膠（中間是封面）＋反白的播放小方塊 */
+.app .mini.min { left: auto; right: 10px; bottom: calc(var(--sab) + 8px); height: 44px; gap: 6px; background: none; border: 0; box-shadow: none; }
+.app .mini.min .mini-fold, .app .mini.min .mini-text, .app .mini.min .next, .app .mini.min .mini-prog { display: none; }
+.app .mini.min .mini-open { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; }
+.app .mini.min .mini-cover { position: relative; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--holo); background-color: #06131a;
+  box-shadow: 0 0 8px rgba(159,231,255,.7); animation: spin 2.4s linear infinite; animation-play-state: paused; }
+.app .mini.min.playing .mini-cover { animation-play-state: running; }
+.app .mini.min .mini-cover::after { content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(transparent 0 30deg, rgba(198,238,243,.45) 55deg, transparent 80deg 210deg, rgba(198,238,243,.45) 235deg, transparent 260deg),
+    repeating-radial-gradient(circle, #06131a 0 1.5px, #17333d 2px 2.5px);
+  -webkit-mask: radial-gradient(circle, transparent 0 11px, #000 11.5px); mask: radial-gradient(circle, transparent 0 11px, #000 11.5px); }
+.app .mini.min .mini-cover::before { content: ""; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: var(--ink); border: 1px solid var(--inv); }
+.app .mini.min #mini-play { width: 36px; height: 36px; align-self: center; background: var(--inv); color: var(--ink); border-radius: 3px; box-shadow: 0 0 10px rgba(159,231,255,.55); }
+.app .mini.min:has(.pk-focus) { outline: none; box-shadow: none; }
+.app .mini.min .pk-focus { outline: 3px solid var(--holo) !important; outline-offset: 2px; box-shadow: 0 0 14px 3px rgba(159,231,255,.8); }
+.app.mini-min .scroll { padding-bottom: calc(var(--sab) + 60px); }
+.pk-handle-on .app.mini-min .scroll { padding-bottom: calc(var(--sab) + 20px); }
+/* 控制器收起時，黑膠跟下緣中間的箭頭排在同一列 */
+.pk-handle-on .app:not([data-view="read"]):not([data-view="watch"]) .mini.min { bottom: calc(var(--sab) - 36px); }
+.app.mini-min #mbody .row.cur { display: flex; } /* 沒有播放條了，正在播的歌回到清單裡 */
 
 /* 播放、暫停、上下首的圖形：純 CSS */
 .ico-play, .ico-pause, .ico-next, .ico-prev { display: block; position: relative; }
