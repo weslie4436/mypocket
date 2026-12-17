@@ -1,6 +1,6 @@
 // 讀到哪、看到哪：先記在這台（馬上能用），再送回家裡（換手機、清掉資料也找得回來）。
 // book：{leaf, pages}（圖頁書）或 {off, frag, len}（文字書）；video：{pos, dur}。每筆家裡會加上 at（毫秒）。
-import { vault } from './vault.js?v=2612171026';
+import { vault } from './vault.js?v=2612171150';
 
 const STORE = 'mypocket.progress';
 let data = (() => { try { return JSON.parse(localStorage.getItem(STORE) || 'null'); } catch { return null; } })() || { book: {}, video: {} };

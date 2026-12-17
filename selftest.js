@@ -1,9 +1,9 @@
 // ?selftest：自動測音樂流程（清單、播放、換曲、循環三段、歌詞跟著換行）。
 // 靜音播放，不會吵；結果顯示在畫面上，也寫在 window.__selftest 給自動化讀。
-import { vault } from './vault.js?v=2612171026';
-import { player } from './player.js?v=2612171026';
-import { library } from './library.js?v=2612171026';
-import { parseLrc, rowAt } from './lyrics.js?v=2612171026';
+import { vault } from './vault.js?v=2612171150';
+import { player } from './player.js?v=2612171150';
+import { library } from './library.js?v=2612171150';
+import { parseLrc, rowAt } from './lyrics.js?v=2612171150';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (fn, ms = 15000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await fn()) return true; await wait(100); } return false; };

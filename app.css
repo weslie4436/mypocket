@@ -304,9 +304,19 @@ html:not(.pk-on) #bpad .i-in { display: block; }
 .g-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 10px 0 0; }
 .g-head { flex: none; padding: 0 14px; display: flex; flex-direction: column; gap: 8px; }
 .app:not(.no-mini) .g-wrap { bottom: calc(var(--mini) + var(--sab) + 6px); }
-.g-strip { flex: 1 1 auto; min-height: 250px; max-height: 380px; position: relative; margin-top: 8px; display: flex; align-items: center; gap: 0;
+/* 沒有播放條時也要停在下緣之上：不然「開始遊戲」和拉桿會被箭頭那條漸層蓋掉半截 */
+.app.no-mini .g-wrap { bottom: calc(var(--sab) + 8px); }
+.app.mini-min .g-wrap { bottom: calc(var(--sab) + 58px); }
+.pk-handle-on .app.mini-min .g-wrap { bottom: calc(var(--sab) + 8px); }
+.g-strip { flex: 1 1 auto; min-height: 150px; max-height: 380px; position: relative; margin-top: 8px; display: flex; align-items: center; gap: 0;
   overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 0 calc(50cqw - 85px); -webkit-overflow-scrolling: touch; }
 .g-strip::-webkit-scrollbar { display: none; }
+/* 很矮的手機又開著播放條：歌名只留一行的高度、拉桿收起，讓「開始」鈕整顆露出來 */
+@container (max-height: 600px) {
+  .app:not(.no-mini) .g-strip { min-height: 110px; }
+  .app:not(.no-mini) .g-info h2 { min-height: 0; -webkit-line-clamp: 1; }
+  .app:not(.no-mini) .cf-pos { display: none; }
+}
 .g-card { flex: none; width: 170px; scroll-snap-align: center; display: flex; justify-content: center; transform: scale(.72); opacity: .45; transition: transform 160ms ease-out, opacity 160ms; }
 .g-card.on { transform: scale(1); opacity: 1; }
 .g-cv { width: 160px; aspect-ratio: 2 / 3; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative;
