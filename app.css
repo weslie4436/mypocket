@@ -288,11 +288,8 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 .pb.on { background: var(--inv); color: var(--ink); border-color: var(--inv); }
 .pb:active { filter: brightness(1.3); }
 
-/* 封面四周留位置給聲紋短柱（控制器模式封面小、柱子短，不用留） */
-html:not(.pk-on) .pl-cover { margin-top: 18px; }
-html:not(.pk-on) .pl-meta { margin-top: 30px; }
 /* 全息干擾（fx.js）：--k 目前音量 0..1；--dx 色散、--jx 錯位、--sk 歪斜只在重拍那 160ms 有值。
-   回聲框、聲紋、光粒、雜訊、干擾塊畫在 .fx-cv；封面的彈跳與紅青分身由 fx.js 直接寫 transform／opacity。 */
+   雜訊、干擾塊畫在 .fx-cv；封面的彈跳與紅青分身由 fx.js 直接寫 transform／opacity。 */
 .pl-meta h2, .pl .lyr .ln.now { text-shadow: var(--dx, 0px) 0 rgba(255,60,120,.6), calc(-1 * var(--dx, 0px)) 0 rgba(0,200,255,.7), 0 0 10px rgba(159,231,255,.35); }
 .pl .lyr .ln.now .tr { text-shadow: none; } /* 翻譯那行字小，保持乾淨 */
 .pl.hit .pl-meta h2, .pl.hit .lyr .ln.now { transform: translateX(var(--jx, 0px)) skewX(var(--sk, 0deg)); }
