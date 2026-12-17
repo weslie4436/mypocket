@@ -1,1 +1,1 @@
-window.VAULT_ORIGIN = "https://bee-atlantic-belkin-elite.trycloudflare.com";
+window.VAULT_ORIGIN = "https://evanescence-recycling-clock-reactions.trycloudflare.com";
