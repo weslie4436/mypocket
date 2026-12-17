@@ -6,11 +6,11 @@
 // 圖頁書（漫畫）：右翻書點左邊／往右滑＝下一頁（和 FamiBook 一樣），新頁從翻的方向滑進來。
 //   整頁：整頁縮進螢幕。半頁：填滿螢幕，分兩段看（直拿時是左右兩半、右翻書右半先；橫拿時上下兩半）。
 // 點中間叫出控制列：書架、目錄（文字書）、字級／顯示方式、跳頁。
-import { sfx } from './sfx.js?v=2612171516';
-import { esc, toast, go, hashParams, wait } from './ui.js?v=2612171516';
-import { vault } from './vault.js?v=2612171516';
-import { library } from './library.js?v=2612171516';
-import { progress } from './progress.js?v=2612171516';
+import { sfx } from './sfx.js?v=2612171518';
+import { esc, toast, go, hashParams, wait } from './ui.js?v=2612171518';
+import { vault } from './vault.js?v=2612171518';
+import { library } from './library.js?v=2612171518';
+import { progress } from './progress.js?v=2612171518';
 
 const SIZES = [17, 19, 22];
 const SIZE_NAMES = ['小', '中', '大'];
@@ -105,7 +105,7 @@ function gestures(area, { tap, swipe }) {
 //   **粗體**：書上印粗體的字。
 //   註釋編號（上標 ¹²³）：跟著前一個字，不落在行首。
 //   字型跟掌機同一套（思源黑體），家裡照這本書用到的字切一份小的；拿不到就用系統字（排法不變）。
-// 文字檔格式由 F:\RG35XXSP\tools\book_text.py 產生（做法在 skill book-text，原理在 D:\Mybook\cairn\book-text-pipeline.md）。
+// 文字檔格式由 D:\Mybook\booktext\tools\book_text.py 產生（做法在 skill book-text，原理在 D:\Mybook\cairn\book-text-pipeline.md）。
 const ROT_IS_CLOSE = new Set('，。、；：？！）」』》〉…—·,.);:!?⁰¹²³⁴⁵⁶⁷⁸⁹⁺'.split('').map((c) => c.codePointAt(0)));
 const NO_LINE_START = new Set('，。、；：？！）」』》〉,.);:!?⁰¹²³⁴⁵⁶⁷⁸⁹⁺'.split('').map((c) => c.codePointAt(0)));
 const IS_OPEN = new Set('「『（《〈(“‘'.split('').map((c) => c.codePointAt(0)));
