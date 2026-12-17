@@ -6,11 +6,11 @@
 // 圖頁書（漫畫）：右翻書點左邊／往右滑＝下一頁（和 FamiBook 一樣），新頁從翻的方向滑進來。
 //   整頁：整頁縮進螢幕。半頁：填滿螢幕，分兩段看（直拿時是左右兩半、右翻書右半先；橫拿時上下兩半）。
 // 點中間叫出控制列：書架、目錄（文字書）、字級／顯示方式、跳頁。
-import { sfx } from './sfx.js?v=2612171503';
-import { esc, toast, go, hashParams, wait } from './ui.js?v=2612171503';
-import { vault } from './vault.js?v=2612171503';
-import { library } from './library.js?v=2612171503';
-import { progress } from './progress.js?v=2612171503';
+import { sfx } from './sfx.js?v=2612171516';
+import { esc, toast, go, hashParams, wait } from './ui.js?v=2612171516';
+import { vault } from './vault.js?v=2612171516';
+import { library } from './library.js?v=2612171516';
+import { progress } from './progress.js?v=2612171516';
 
 const SIZES = [17, 19, 22];
 const SIZE_NAMES = ['小', '中', '大'];
@@ -468,13 +468,15 @@ async function textReader(el, b) {
   let rt, lastW = 0, lastH = 0;
   const onResize = () => {
     clearTimeout(rt);
-    rt = setTimeout(() => { // Safari 的網址列伸縮也會觸發，尺寸真的變了才重排
-      if (body.clientWidth === lastW && body.clientHeight === lastH) return;
+    rt = setTimeout(() => { // 尺寸真的變了才重排
+      if (!body.clientHeight || (body.clientWidth === lastW && body.clientHeight === lastH)) return;
       lastW = body.clientWidth; lastH = body.clientHeight;
       relayout();
     }, 150);
   };
-  window.addEventListener('resize', onResize);
+  // 看的是書頁那塊本身：收起／叫出控制器時視窗大小不變，只有這塊變高變矮
+  const ro = new ResizeObserver(onResize);
+  ro.observe(body);
   lastW = body.clientWidth; lastH = body.clientHeight;
   relayout();
   // 測試用：自我檢查看得到
@@ -483,7 +485,8 @@ async function textReader(el, b) {
   return () => {
     offG();
     document.removeEventListener('keydown', onKey, true);
-    window.removeEventListener('resize', onResize);
+    ro.disconnect();
+    clearTimeout(rt);
     progress.set('book', b.id, { off: anchor, len: LEN, done: page === pages - 1 ? 1 : 0 }, true);
     delete window.__reader;
   };
@@ -625,14 +628,16 @@ function pageReader(el, b) {
   document.addEventListener('keydown', onKey, true);
   let rt;
   const onResize = () => { clearTimeout(rt); rt = setTimeout(() => { if (img) { geo = geometry(img); part = Math.min(part, geo.n - 1); place(img, geo, part, false); } }, 150); };
-  window.addEventListener('resize', onResize);
+  const ro = new ResizeObserver(onResize);
+  ro.observe(stage);
   show(leaf);
   window.__reader = { kind: 'pages', get page() { return leaf; }, get pages() { return N; }, get part() { return part; }, get parts() { return geo?.n || 1; }, next, prev, setMode: (m) => segs.find((s) => s.dataset.m === m)?.click() };
   return () => {
     offG();
     clearTimeout(headT);
     document.removeEventListener('keydown', onKey, true);
-    window.removeEventListener('resize', onResize);
+    ro.disconnect();
+    clearTimeout(rt);
     progress.set('book', b.id, { leaf, pages: N, done: leaf === N - 1 ? 1 : 0 }, true);
     delete window.__reader;
   };
