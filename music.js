@@ -1,11 +1,11 @@
 // 音樂：清單（歌曲／專輯／歌手）與播放頁。播放本身在 player.js，離開這頁歌也不停。
-import { sfx } from './sfx.js?v=2612171454';
-import { $, esc, fmtTime, toast, go } from './ui.js?v=2612171454';
-import { vault } from './vault.js?v=2612171454';
-import { player, GROUPS } from './player.js?v=2612171454';
-import { library } from './library.js?v=2612171454';
-import { parseLrc, rowAt } from './lyrics.js?v=2612171454';
-import { mountFx } from './fx.js?v=2612171454';
+import { sfx } from './sfx.js?v=2612171501';
+import { $, esc, fmtTime, toast, go } from './ui.js?v=2612171501';
+import { vault } from './vault.js?v=2612171501';
+import { player, GROUPS } from './player.js?v=2612171501';
+import { library } from './library.js?v=2612171501';
+import { parseLrc, rowAt } from './lyrics.js?v=2612171501';
+import { mountFx } from './fx.js?v=2612171501';
 
 const ui = { tab: 'songs', group: null, q: '', scroll: {} }; // 留在記憶體：回到音樂頁還在原地
 const coll = new Intl.Collator('zh-Hant-TW');
@@ -79,7 +79,7 @@ export function mountList(el) {
       const g = player.group;
       const songs = g === 'A' ? list : list.filter((t) => t.group === g);
       // 分類跟播放頁右邊那顆是同一個：切這裡，下一首起也換；旁邊那顆＝隨機播這一類
-      body.innerHTML = `<div class="m-filter">${GROUPS.map((k) => `<button class="m-g${k === g ? ' on' : ''}" data-g="${k}" type="button" aria-label="${GROUP_LABEL[k]}"><b>${k}</b><small>${k === 'A' ? list.length : list.filter((t) => t.group === k).length}</small></button>`).join('')}
+      body.innerHTML = `<div class="m-filter">${GROUPS.map((k) => `<button class="m-g${k === g ? ' on' : ''}" data-g="${k}" type="button" aria-label="${GROUP_LABEL[k]}"><b>${k}</b></button>`).join('')}
         <button class="m-g shuf" data-play="shuffle" type="button" aria-label="隨機播放這一類">${MODE_ICON.shuffle}</button></div>
         ${songs.length ? `<div class="rows" style="margin-top:6px">${songs.map((t) => rowHTML(t)).join('')}</div>` : '<div class="empty">找不到符合的歌</div>'}`;
       body.dataset.ids = songs.map((t) => t.id).join(',');
@@ -276,7 +276,7 @@ export function mountPlayer(el) {
     for (let k = 1; k < GROUPS.length; k++) {
       const g = GROUPS[(GROUPS.indexOf(player.group) + k) % GROUPS.length];
       const n = player.setGroup(g);
-      if (n) { toast(`${GROUP_LABEL[g]}　${n} 首`); return; }
+      if (n) { toast(GROUP_LABEL[g]); return; }
     }
     toast('家裡還沒分好類');
   };

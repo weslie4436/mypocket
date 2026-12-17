@@ -5,7 +5,7 @@
 // - 不用 Web Audio 播音樂；Media Session 給鎖定畫面與控制中心按鈕。
 // 播放規則：播放模式一顆鍵輪流切（順序循環→單曲循環→隨機循環）；隨機＝打亂一次；播超過 3 秒按上一首回到開頭。
 // 分類一顆鍵（A 全部／J／K／L 背景樂）：正在播的不中斷，下一首起換成那一類。
-import { vault } from './vault.js?v=2612171454';
+import { vault } from './vault.js?v=2612171501';
 
 const STORE = 'mypocket.player';
 const REPEATS = ['all', 'one'];
