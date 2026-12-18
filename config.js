@@ -1,1 +1,1 @@
-window.VAULT_ORIGIN = "https://boots-rehab-gdp-subjects.trycloudflare.com";
+window.VAULT_ORIGIN = "https://governmental-fuzzy-waiver-financing.trycloudflare.com";
