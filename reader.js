@@ -6,11 +6,11 @@
 // 圖頁書（漫畫）：右翻書點左邊／往右滑＝下一頁（和 FamiBook 一樣），新頁從翻的方向滑進來。
 //   整頁：整頁縮進螢幕。半頁：填滿螢幕，分兩段看（直拿時是左右兩半、右翻書右半先；橫拿時上下兩半）。
 // 點中間叫出控制列：書架、目錄（文字書）、字級／顯示方式、跳頁。
-import { sfx } from './sfx.js?v=2612180030';
-import { esc, toast, go, hashParams, wait } from './ui.js?v=2612180030';
-import { vault } from './vault.js?v=2612180030';
-import { library } from './library.js?v=2612180030';
-import { progress } from './progress.js?v=2612180030';
+import { sfx } from './sfx.js?v=2612201543';
+import { esc, toast, go, hashParams, wait } from './ui.js?v=2612201543';
+import { vault } from './vault.js?v=2612201543';
+import { library } from './library.js?v=2612201543';
+import { progress } from './progress.js?v=2612201543';
 
 const SIZES = [17, 19, 22];
 const SIZE_NAMES = ['小', '中', '大'];
@@ -166,6 +166,8 @@ function parseBook(raw) {
     else if (/^[•■●▪◆] ?/.test(ln)) { li = '•'; ln = ln.replace(/^[•■●▪◆] ?/, ''); }
     else { const m = /^(\d{1,2}\.) /.exec(ln); if (m) { li = m[1]; ln = ln.slice(m[0].length); } } // 編號的條列
     ln = ln.replace(/^　+/, '').replace(/\s+$/, '');
+    // 英文撇號（What’s）：’ 在中文字型裡是全形引號，前後會空一大塊。夾在兩個英文字母中間的換成半形（字數不變，進度不受影響）
+    ln = ln.replace(/([A-Za-z])’(?=[A-Za-z])/g, "$1'");
     if (!ln) continue;
     const s = text.length;
     ln.split('**').forEach((part, k) => {

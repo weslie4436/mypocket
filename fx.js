@@ -1,7 +1,7 @@
 // 播放頁的全息干擾：照家裡算好的節拍資料擾動（server/beats.py）。不碰 <audio> 的聲音路徑。
 // 第二版：每一拍都有反應（封面彈一下、干擾塊閃過），重拍再加撕裂、紅青分色和文字錯位。
 // 畫在一張疊在最上面的 canvas（雜訊、干擾塊）＋封面自己的 transform；文字只在重拍那 160ms 動。
-import { vault } from './vault.js?v=2612180030';
+import { vault } from './vault.js?v=2612201543';
 
 const cache = new Map();   // 曲目 id → { fps, level, beats }
 const HIT_MS = 160;        // 重拍的撕裂持續多久
