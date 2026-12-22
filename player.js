@@ -8,9 +8,9 @@
 // - 從哪張唱片點的，就照那張往下播（from＝來源）；自己插播的排在它前面。
 // - 播放模式一顆鍵輪流切：順序循環 → 單曲循環 → 隨機循環。換一張唱片時單曲循環自動解除。
 // - 隨機循環整輪播完再打亂一次；播超過 3 秒按上一首回到開頭。
-import { vault } from './vault.js?v=2612230009';
-import { crate, variety, freshStart, radio } from './crate.js?v=2612230009';
-import { mender } from './mend.js?v=2612230009';
+import { vault } from './vault.js?v=2612230031';
+import { crate, variety, freshStart, radio } from './crate.js?v=2612230031';
+import { mender } from './mend.js?v=2612230031';
 
 const STORE = 'mypocket.player';
 const AHEAD = 75; // 剩這麼多秒就開始抓下一首
@@ -212,7 +212,7 @@ export const player = {
     const art = t.coverId ? [
       { src: vault.cover(t.coverId, 512), sizes: '512x512', type: 'image/jpeg' },
       { src: vault.cover(t.coverId, 256), sizes: '256x256', type: 'image/jpeg' },
-    ] : [{ src: new URL('icons/apple-touch-icon.png', location.href).href, sizes: '180x180', type: 'image/png' }];
+    ] : [{ src: new URL('icons/apple-touch-icon.png?v=4', location.href).href, sizes: '180x180', type: 'image/png' }];
     ms.metadata = new MediaMetadata({ title: t.title, artist: t.artist, album: t.album, artwork: art });
   },
 
