@@ -6,10 +6,10 @@
 //   dust  清單、設定：漂浮的微塵，很淡
 // 手指碰到的地方會把粒子推開。位置全部在顯示卡上算；閒著降到每秒 30 格，切到背景就停，跑不動會自己減量。
 // 音樂的起伏讀家裡先算好的節拍（beat.js），不碰 <audio>。
-import { beat } from './beat.js?v=2612222132';
-import { player } from './player.js?v=2612222132';
-import { covers } from './covers.js?v=2612222132';
-import { clamp } from './ui.js?v=2612222132';
+import { beat } from './beat.js?v=2612222207';
+import { player } from './player.js?v=2612222207';
+import { covers } from './covers.js?v=2612222207';
+import { clamp } from './ui.js?v=2612222207';
 
 const STORE = 'mypocket.sky';
 export const LEVELS = [['full', '完整'], ['lite', '精簡'], ['off', '關閉']];

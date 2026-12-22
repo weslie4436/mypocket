@@ -198,6 +198,12 @@ button:disabled { cursor: default; }
 .is-booting .wall.n, .is-booting .wall.s { height: 0; }
 .is-booting .wall.w, .is-booting .wall.e { width: 0; }
 .is-booting .room-tag, .is-booting .room-stem { opacity: 0; }
+/* 這台第一次打開，要等家裡回話兩三秒：投影圈一圈一圈往外掃；天氣那一列先留位置，來了不會把下面推開 */
+.is-booting .env-hud[hidden] { display: flex !important; visibility: hidden; }
+.is-booting .emitter { position: relative; }
+.is-booting .emitter::before, .is-booting .emitter::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 1px solid var(--inv); box-shadow: 0 0 14px rgba(159, 231, 255, .5); opacity: 0; animation: ping 1.8s cubic-bezier(.2, .6, .4, 1) infinite; }
+.is-booting .emitter::after { animation-delay: .9s; }
+@keyframes ping { from { transform: scale(.12); opacity: 0; } 25% { opacity: .85; } to { transform: scale(1.3); opacity: 0; } }
 
 /* ---------- 手機、平板直拿：由上往下排，不轉面板 ---------- */
 @media (max-width: 900px) and (orientation: portrait), (max-width: 640px) {

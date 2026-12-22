@@ -1,9 +1,9 @@
 // 唱片牆：中間那枚朝前、往前推；兩邊斜 64° 疊在後面、越遠越暗；選中那枚四角有括號、停下來時掃過一道光；地上有淡倒影。
 // 外觀照掌機 scr_wall.c／scr_books.c；動作是跟著手指連續滑的：拖多少動多少，甩出去會滑行，再吸到最近的一枚。
 // 點兩邊那枚＝轉過去，點中間那枚＝打開。頭尾相接（枚數夠多才接）。
-import { sfx } from './sfx.js?v=2612222132';
-import { covers } from './covers.js?v=2612222132';
-import { mod, clamp } from './ui.js?v=2612222132';
+import { sfx } from './sfx.js?v=2612222207';
+import { covers } from './covers.js?v=2612222207';
+import { mod, clamp } from './ui.js?v=2612222207';
 
 const ROT = 64;       // 1.117 rad
 const SIDE = 7;       // 兩邊各畫幾枚

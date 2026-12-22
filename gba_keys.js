@@ -2,7 +2,7 @@
 // 用卡帶裡的代碼認遊戲（ROM 標頭 0xAC 起四個字），改檔名、換翻譯版本都對得上。
 // 鍵的意思是在模擬器裡一顆一顆按過、看畫面得到的。沒列到的遊戲用 OTHER，再到選單的「換按鍵」自己調。
 // 代碼是哪一款：不寫在公開庫，對照表在家裡那邊的 cairn/REVIEW-2026-12-22.md。
-import { TYPES } from './one_hand.js?v=2612222132';
+import { TYPES } from './one_hand.js?v=2612222207';
 
 export const KEYS = { a: 'A', b: 'B', l: 'L', r: 'R', select: 'SELECT', start: 'START', up: '↑', down: '↓', left: '←', right: '→', ff: '快轉' };
 

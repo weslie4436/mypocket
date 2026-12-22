@@ -4,7 +4,7 @@
 //   prev   被蓋掉之前的 auto：重新開始、讀了別格、家裡有更新的存檔時留一手
 //   s1 s2  手動讀取點
 //   state  舊版只有一格的即時存檔，只讀不寫
-import { vault } from './vault.js?v=2612222132';
+import { vault } from './vault.js?v=2612222207';
 
 const memory = new Map(); // 無痕模式之類不給存的時候，至少這次玩的時候還在
 let opening;
