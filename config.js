@@ -1,1 +1,1 @@
-window.VAULT_ORIGIN = "https://surround-lisa-listed-encoding.trycloudflare.com";
+window.VAULT_ORIGIN = "https://demanding-mentor-reasoning-induction.trycloudflare.com";
