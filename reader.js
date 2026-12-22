@@ -6,13 +6,13 @@
 // 圖頁書（漫畫）：右翻書往右滑＝下一頁，新頁從翻的方向滑進來。
 //   整頁：整頁縮進螢幕。半頁：填滿螢幕，分兩段看（直拿時是左右兩半、右翻書右半先；橫拿時上下兩半）。
 // 手勢（單手拿也按得到）：點下半部哪裡都是下一頁；往回滑＝上一頁；點上半部叫出工具列（在下面：跳頁、返回、目錄、字級／顯示方式）。
-import { sfx } from './sfx.js?v=2612222044';
-import { esc, toast, goBack, hashParams, wait } from './ui.js?v=2612222044';
-import { ICON } from './icons.js?v=2612222044';
-import { particles } from './particles.js?v=2612222044';
-import { vault } from './vault.js?v=2612222044';
-import { library } from './library.js?v=2612222044';
-import { progress } from './progress.js?v=2612222044';
+import { sfx } from './sfx.js?v=2612222115';
+import { esc, toast, goBack, hashParams, wait } from './ui.js?v=2612222115';
+import { ICON } from './icons.js?v=2612222115';
+import { particles } from './particles.js?v=2612222115';
+import { vault } from './vault.js?v=2612222115';
+import { library } from './library.js?v=2612222115';
+import { progress } from './progress.js?v=2612222115';
 
 const SIZES = [17, 19, 22];
 const SIZE_NAMES = ['小', '中', '大'];

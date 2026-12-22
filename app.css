@@ -316,7 +316,7 @@ button.row { padding: 6px 12px; }
 .whiteout.on { opacity: .95; transition: opacity 360ms ease-in; }
 
 /* ================= 基地 ================= */
-.base-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #070b0c; }
+.base-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 
 /* ================= 設定 ================= */
 .st-scroll { display: flex; flex-direction: column; }

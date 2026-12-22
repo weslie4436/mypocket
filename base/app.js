@@ -1,15 +1,14 @@
-import { KINDS, VACUUM_STATUS, LAUNDRY_STATE } from './home-model.js?v=7';
-import { ICONS } from './icons.js?v=7';
-import { setupNav } from './nav.js?v=7';
-import { sfx } from './sfx.js?v=7';
-import { createMockHome } from './mock-home.js?v=7';
-import { createVaultHome } from './vault-home.js?v=7';
-import { createRadar, formatDist, ago } from './radar.js?v=7';
+// 基地的外殼：居家（立體平面圖、場景、裝置）和雷達。操作卡、提示、音效用口袋那一套（../ui.js、../sfx.js）。
+import { $, esc, toast, sheet, ask } from '../ui.js?v=2612222115';
+import { sfx } from '../sfx.js?v=2612222115';
+import { KINDS, VACUUM_STATUS, LAUNDRY_STATE } from './home-model.js?v=2612222115';
+import { ICONS } from './icons.js?v=2612222115';
+import { setupNav } from './nav.js?v=2612222115';
+import { createMockHome } from './mock-home.js?v=2612222115';
+import { createVaultHome } from './vault-home.js?v=2612222115';
+import { createRadar, formatDist, ago } from './radar.js?v=2612222115';
 
-const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const enc = (v) => esc(JSON.stringify(v));
-const pad2 = (n) => String(n).padStart(2, '0');
 
 // 入口鑰匙：網址的 ?k= 或 #k= 優先，記在這台裝置。網址不清掉，加入主畫面時才帶得走。
 const KEY_STORE = 'smarthome.key';
@@ -19,10 +18,21 @@ function readKey() {
   return fromUrl || localStorage.getItem(KEY_STORE) || '';
 }
 const homeKey = readKey();
-const origin = (window.VAULT_ORIGIN || '').replace(/\/$/, '');
-// 有隧道網址又有鑰匙才連家裡；否則顯示示範資料
-const source = origin && homeKey ? createVaultHome(origin, homeKey) : createMockHome();
+let origin = (window.VAULT_ORIGIN || '').replace(/\/$/, '');
+// 有鑰匙就連家裡；沒有才顯示示範資料
+// 沒拿到隧道網址就用一個打不通的：空的會變成打給 github.io 自己，鑰匙不能送去那裡
+const source = homeKey ? createVaultHome(origin || 'https://no-tunnel.invalid', homeKey) : createMockHome();
 const POLL_MS = 45000;
+
+// 隧道重開後網址會換，瀏覽器可能還留著舊的 config.js：連不到時跳過暫存重拿一次，真的換了就用新的
+async function newOrigin() {
+  const js = await fetch('https://weslie4436.github.io/smarthome/config.js', { cache: 'reload' }).then((r) => r.text()).catch(() => '');
+  const o = js.match(/https:\/\/[\w.-]+/)?.[0];
+  if (!o || o === origin) return false;
+  origin = o;
+  Object.assign(source, createVaultHome(o, homeKey));
+  return true;
+}
 
 const ui = {
   home: null,
@@ -37,26 +47,10 @@ const kindOf = (d) => KINDS[d.kind];
 const isRunning = (d) => d.online && kindOf(d).running(d.state);
 const isAlert = (d) => d.online && !!(kindOf(d).alert && kindOf(d).alert(d.state));
 
-let toastTimer;
-function toast(msg, isError = false) {
-  const t = $('toast');
-  t.textContent = msg;
-  t.classList.toggle('is-error', isError);
-  t.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
-  if (isError) sfx.error();
-}
-
-function setLink(state, text) {
-  $('link').dataset.state = state;
-  $('link-text').textContent = text;
-}
-
-function renderDate() {
-  const d = new Date();
-  const wk = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getDay()];
-  $('date').textContent = `${d.getFullYear()}.${pad2(d.getMonth() + 1)}.${pad2(d.getDate())} ${wk} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+// 平常不出現；連不到、鑰匙不對、沒有鑰匙才在最上面說一句
+function tell(msg) {
+  $('link').hidden = !msg;
+  $('link').textContent = msg;
 }
 
 // 重畫時保住焦點（手把操作時焦點不能跳走）
@@ -75,9 +69,8 @@ function keepFocus(fn) {
 
 // ---------- 畫面 ----------
 function renderScenes() {
-  $('scenes').innerHTML = ui.home.scenes.map((s, i) => `
-    <button class="row scene" data-nav data-nav-id="scene-${esc(s.id)}" data-act="scene" data-id="${esc(s.id)}">
-      <span class="code">${pad2(i + 1)}</span>
+  $('scenes').innerHTML = ui.home.scenes.map((s) => `
+    <button class="pick scene" data-nav data-nav-id="scene-${esc(s.id)}" data-act="scene" data-id="${esc(s.id)}">
       <span class="scene-text"><b>${esc(s.name)}</b><span>${esc(s.detail)}</span></span>
     </button>`).join('');
 }
@@ -155,18 +148,33 @@ function renderPlan() {
       </div>`;
     }).join('');
   }).join('');
-  const running = ui.home.devices.filter(isRunning).length;
-  $('plan-all').innerHTML = `
-    <button class="room-all" data-nav data-nav-id="room-all" data-act="room" data-id="all" aria-pressed="${ui.room === 'all'}">
-      <b>全家</b><span class="num">${running}</span><span>台運轉中</span>
-    </button>`;
+  fitPlan();
 }
+
+// 轉到哪個角度，整張平面圖都留在畫面裡、放在正中間（傾斜 57°、視距 1100px 和 app.css 一樣）
+function fitPlan() {
+  const el = $('plan'), w = el.offsetWidth, h = el.offsetHeight;
+  const rooms = [...el.querySelectorAll('.room')];
+  if (!w || !rooms.length) return;
+  const a = turn * Math.PI / 180, tilt = Math.sin(57 * Math.PI / 180);
+  const xs = rooms.flatMap((r) => [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => {
+    const x = r.offsetLeft + r.offsetWidth * i - w / 2, y = r.offsetTop + r.offsetHeight * j - h / 2;
+    return (x * Math.cos(a) - y * Math.sin(a)) * 1100 / (1100 - (x * Math.sin(a) + y * Math.cos(a)) * tilt);
+  }));
+  const lo = Math.min(...xs), hi = Math.max(...xs);
+  const fit = Math.min(1, el.parentElement.clientWidth / (hi - lo));
+  el.style.setProperty('--fit', fit);
+  el.style.setProperty('--shift', `${-fit * (lo + hi) / 2}px`);
+}
+addEventListener('resize', fitPlan);
 
 function renderDevices() {
   const list = ui.home.devices.filter((d) => ui.room === 'all' || d.room === ui.room);
   const room = ui.home.rooms.find((r) => r.id === ui.room);
-  $('devices-title').textContent = room ? `${room.name}的裝置` : '全部裝置';
-  $('devices-count').textContent = `${pad2(list.length)} UNITS`;
+  const running = list.filter(isRunning).length;
+  $('devices-title').textContent = room ? room.name : '全部裝置';
+  $('running').textContent = running ? `${running} 台運轉中` : '';
+  $('room-all').hidden = !room;
   if (!list.length) {
     $('devices').innerHTML = '<p class="devices-empty">這個房間還沒有裝置。</p>';
     return;
@@ -177,10 +185,10 @@ function renderDevices() {
     const sum = d.online ? k.summary(s) : '離線';
     const cls = [!d.online && 'is-offline', isRunning(d) && 'is-running', isAlert(d) && 'is-alert'].filter(Boolean).join(' ');
     const power = k.hasPower ? `
-      <button class="dev-power" data-nav data-nav-id="power-${esc(d.id)}" data-act="power" data-id="${esc(d.id)}" aria-pressed="${!!s.power}" aria-label="${esc(d.name)}電源" ${d.online ? '' : 'disabled'}>${s.power ? 'ON' : 'OFF'}</button>` : '';
+      <button class="switch dev-power" data-nav data-nav-id="power-${esc(d.id)}" data-act="power" data-id="${esc(d.id)}" role="switch" aria-checked="${!!s.power}" aria-label="${esc(d.name)}電源" ${d.online ? '' : 'disabled'}><i></i></button>` : '';
     return `
       <article class="dev ${cls}" data-dev="${esc(d.id)}">
-        <button class="row dev-main" data-nav ${i === 0 ? 'data-nav-start' : ''} data-nav-id="open-${esc(d.id)}" data-act="open" data-id="${esc(d.id)}">
+        <button class="pick" data-nav ${i === 0 ? 'data-nav-start' : ''} data-nav-id="open-${esc(d.id)}" data-act="open" data-id="${esc(d.id)}">
           <span class="dev-icon">${ICONS[k.icon]}</span>
           <span class="dev-text"><span class="dev-name">${esc(d.name)}</span><span class="dev-sum">${esc(sum)}</span></span>
         </button>
@@ -218,12 +226,12 @@ function renderControl(d, c) {
     </div></div>`;
   }
   if (c.type === 'toggle') {
-    return `<div class="ctl"><button class="toggle" data-nav data-nav-id="${esc(nid('t'))}" data-act="set" data-key="${esc(c.key)}" data-value="${enc(!s[c.key])}" aria-pressed="${!!s[c.key]}" ${dis}>
-      <span class="switch">${s[c.key] ? 'ON' : 'OFF'}</span>${esc(c.label)}</button></div>`;
+    return `<div class="ctl"><button class="switch toggle" data-nav data-nav-id="${esc(nid('t'))}" data-act="set" data-key="${esc(c.key)}" data-value="${enc(!s[c.key])}" role="switch" aria-checked="${!!s[c.key]}" ${dis}>
+      <span>${esc(c.label)}</span><i></i></button></div>`;
   }
   if (c.type === 'actions') {
     return `<div class="ctl">${label}<div class="actions">${c.items.map(([act, t, can], i) => `
-      <button class="act ${i === 0 ? 'primary' : ''}" data-nav data-nav-id="${esc(nid(act))}" data-act="action" data-action="${esc(act)}" ${!d.online || !can(s) ? 'disabled' : ''}>${esc(t)}</button>`).join('')}
+      <button class="btn ${i === 0 ? 'primary' : ''}" data-nav data-nav-id="${esc(nid(act))}" data-act="action" data-action="${esc(act)}" ${!d.online || !can(s) ? 'disabled' : ''}>${esc(t)}</button>`).join('')}
     </div></div>`;
   }
   if (c.type === 'laundry') {
@@ -231,8 +239,8 @@ function renderControl(d, c) {
       const x = s[u];
       const time = x.state === 'running' ? `<span class="unit-time">${x.remaining}<small> 分</small></span>` : '';
       const btn = x.state === 'running'
-        ? `<button class="act" data-nav data-nav-id="${esc(nid(u + '-stop'))}" data-act="action" data-action="laundryStop" data-unit="${u}">暫停</button>`
-        : `<button class="act primary" data-nav data-nav-id="${esc(nid(u + '-start'))}" data-act="action" data-action="laundryStart" data-unit="${u}" ${s.remoteStart ? '' : 'disabled'}>開始</button>`;
+        ? `<button class="btn" data-nav data-nav-id="${esc(nid(u + '-stop'))}" data-act="action" data-action="laundryStop" data-unit="${u}">暫停</button>`
+        : `<button class="btn primary" data-nav data-nav-id="${esc(nid(u + '-start'))}" data-act="action" data-action="laundryStart" data-unit="${u}" ${s.remoteStart ? '' : 'disabled'}>開始</button>`;
       return `<div class="unit"><span class="unit-name">${esc(x.name)}</span>
         <span class="unit-state">${esc(LAUNDRY_STATE[x.state] || x.state)}${x.course !== '—' ? ` ・ ${esc(x.course)}` : ''}</span>${time}${btn}</div>`;
     }).join('')}
@@ -242,6 +250,7 @@ function renderControl(d, c) {
 }
 
 function renderSheet() {
+  if (!card) return;
   if (ui.sheetId === ENV_SHEET) { renderEnvSheet(); return; }
   const d = device(ui.sheetId);
   if (!d) return;
@@ -251,15 +260,14 @@ function renderSheet() {
   const readings = d.online && k.readings ? `<div class="readings">${k.readings(s).map((r) => `
     <div class="reading"><b>${esc(r.value)}<small>${esc(r.unit)}</small></b><span>${esc(r.label)}</span>${r.max ? meter(r.value, r.max) : ''}</div>`).join('')}</div>` : '';
   const power = k.hasPower ? `
-    <div class="ctl"><button class="toggle big-power" data-nav data-nav-id="sheet-power" data-act="power" data-id="${esc(d.id)}" aria-pressed="${!!s.power}" ${d.online ? '' : 'disabled'}>
-      <span>電源</span><span class="switch">${s.power ? 'ON' : 'OFF'}</span></button></div>` : '';
+    <div class="ctl"><button class="switch toggle" data-nav data-nav-id="sheet-power" data-act="power" data-id="${esc(d.id)}" role="switch" aria-checked="${!!s.power}" ${d.online ? '' : 'disabled'}>
+      <span>電源</span><i></i></button></div>` : '';
   const status = !d.online ? '離線' : (k === KINDS.vacuum || k === KINDS.vacuumMop) ? (VACUUM_STATUS[s.status] || s.status) : k.summary(s);
-  $('sheet').innerHTML = `
+  $('card').innerHTML = `
     <div class="sheet-head">
       <span class="dev-icon">${ICONS[k.icon]}</span>
-      <div><h2 class="sheet-title" id="sheet-title">${esc(d.name)}</h2>
-      <p class="sheet-sub">${esc(room ? room.name : '未分配')} ・ ${esc(k.label)} ・ ${esc(status)}</p></div>
-      <button class="sheet-close" data-nav data-nav-id="sheet-close" data-act="close">關閉</button>
+      <div><h2 class="sheet-title">${esc(d.name)}</h2>
+      <p class="sheet-sub">${esc(room ? room.name : '未分配')} ・ ${esc(status)}</p></div>
     </div>
     ${!d.online ? '<p class="note">這台目前離線。確認電源與網路後，狀態會自動更新。</p>' : ''}
     ${readings}${power}
@@ -277,39 +285,35 @@ function renderAll() {
 }
 
 // ---------- 操作卡 ----------
+// 面板本身（上緣往下拉、點背景、Esc 都能收）是 ../ui.js 的 sheet()；這裡只管裡面的內容
 let returnFocusId = null;
+let card = null;
 function openSheet(id) {
   returnFocusId = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.navId : null;
   ui.sheetId = id;
+  card = sheet('<div id="card"></div>');
+  card.done.then(sheetClosed);
   renderSheet();
-  $('backdrop').hidden = false;
-  $('sheet').hidden = false;
   document.documentElement.style.overflow = 'hidden';
   const padRing = !!document.querySelector('.nav-focus');
-  const first = $('sheet').querySelector('[data-nav]:not(:disabled):not(.sheet-close)') || $('sheet').querySelector('[data-nav]');
-  if (first) { first.focus({ preventScroll: true }); if (padRing) first.classList.add('nav-focus'); }
+  const first = padRing && $('sheet').querySelector('[data-nav]:not(:disabled)');
+  if (first) { first.focus({ preventScroll: true }); first.classList.add('nav-focus'); }
 }
-
 function closeSheet() {
-  if (!ui.sheetId) return false;
+  if (!card) return false;
+  sfx.back();
+  card.close();
+  return true;
+}
+function sheetClosed() {
+  card = null;
   flushPending();
   ui.sheetId = null;
-  $('sheet').hidden = true;
-  $('backdrop').hidden = true;
-  $('sheet').innerHTML = '';
   document.documentElement.style.overflow = '';
-  sfx.back();
   const padRing = !!document.querySelector('.nav-focus');
   const back = returnFocusId && document.querySelector(`[data-nav-id="${CSS.escape(returnFocusId)}"]`);
   if (back) { back.focus({ preventScroll: true }); if (padRing) back.classList.add('nav-focus'); }
-  return true;
 }
-
-// 關操作卡：手指要按在遮罩上「並且」在遮罩上放開，避免滑動或截圖誤觸
-let downOnBackdrop = false;
-$('backdrop').addEventListener('pointerdown', () => { downOnBackdrop = true; });
-$('backdrop').addEventListener('pointerup', () => { if (downOnBackdrop) closeSheet(); downOnBackdrop = false; });
-document.addEventListener('pointerup', (e) => { if (e.target !== $('backdrop')) downOnBackdrop = false; });
 
 // ---------- 送指令 ----------
 async function send(id, change, el) {
@@ -371,12 +375,11 @@ document.addEventListener('click', (e) => {
   if (!el || el.disabled || el.classList.contains('is-busy')) return;
   const act = el.dataset.act;
   const id = el.dataset.id || ui.sheetId;
-  if (act !== 'close') sfx.select();
-  if (act === 'room') { ui.room = el.dataset.id; renderAll(); return; }
+  sfx.select();
+  if (act === 'room') { ui.room = ui.room === el.dataset.id ? 'all' : el.dataset.id; renderAll(); return; } // 再點一次同一間＝看全家
   if (act === 'scene') { runScene(el.dataset.id, el); return; }
   if (act === 'open') { openSheet(id); return; }
   if (act === 'env') { openSheet(ENV_SHEET); return; }
-  if (act === 'close') { closeSheet(); return; }
   if (act === 'power') { send(id, { power: !device(id).state.power }, el); return; }
   if (act === 'set') { send(id, { [el.dataset.key]: JSON.parse(el.dataset.value) }, el); return; }
   if (act === 'step') { step(id, el.dataset.key, Number(el.dataset.delta)); return; }
@@ -385,14 +388,6 @@ document.addEventListener('click', (e) => {
     if (el.dataset.unit) change.unit = el.dataset.unit;
     send(id, change, el);
   }
-});
-
-// 提示音開關
-const soundBtn = $('sound');
-soundBtn.setAttribute('aria-pressed', String(sfx.enabled));
-soundBtn.addEventListener('click', () => {
-  sfx.setEnabled(!sfx.enabled);
-  soundBtn.setAttribute('aria-pressed', String(sfx.enabled));
 });
 
 // ---------- 手把／鍵盤 ----------
@@ -419,6 +414,7 @@ function setTurn(value, animate = false) {
   turn = value;
   $('plan').classList.toggle('is-turning', !animate);
   $('plan').style.setProperty('--turn', `${turn}deg`);
+  fitPlan();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     const norm = ((Math.round(turn) % 360) + 540) % 360 - 180;
@@ -494,8 +490,7 @@ function renderPeople() {
     return;
   }
   $('people').innerHTML = people.map((p, i) => `
-    <button class="row scene person ${p.id === radar.followId ? 'is-on' : ''}" data-nav ${i === 0 ? 'data-nav-start' : ''} data-nav-id="person-${esc(p.id)}" data-act="follow" data-id="${esc(p.id)}" aria-pressed="${p.id === radar.followId}">
-      <span class="code">${esc(p.tid || pad2(i + 1))}</span>
+    <button class="pick scene person ${p.id === radar.followId ? 'is-on' : ''}" data-nav ${i === 0 ? 'data-nav-start' : ''} data-nav-id="person-${esc(p.id)}" data-act="follow" data-id="${esc(p.id)}" aria-pressed="${p.id === radar.followId}">
       <span class="scene-text"><b>${esc(p.name)}</b><span>${p.fromHome != null ? `離家 ${formatDist(p.fromHome)} ・ ` : ''}${ago(p.tst, track.now)}</span></span>
     </button>`).join('');
 }
@@ -503,7 +498,6 @@ function renderPeople() {
 function renderTarget() {
   const people = (track && track.people) || [];
   const p = people.find((x) => x.id === radar.followId);
-  $('target-code').textContent = `Z${radar.zoom}`;
   const zoomRow = `
     <div class="ctl"><span class="ctl-label">比例</span><div class="seg">
       <button data-nav data-nav-id="radar-out" data-act="radar-zoom" data-delta="-1">縮小</button>
@@ -528,7 +522,7 @@ function renderTarget() {
       <div class="reading"><b>${esc(r.value)}</b><span>${esc(r.label)}</span>${r.max != null ? meter(r.max, 100) : ''}</div>`).join('')}</div>
     <p class="sheet-sub">最後回報：${esc(ago(p.tst, track.now))}</p>
     ${zoomRow}
-    <div class="ctl"><button class="act" data-nav data-nav-id="radar-sethome" data-act="radar-sethome" data-id="${esc(p.id)}">把這裡設為家</button></div>`;
+    <div class="ctl"><button class="btn" data-nav data-nav-id="radar-sethome" data-act="radar-sethome" data-id="${esc(p.id)}">把這裡設為家</button></div>`;
 }
 
 // ---------- 戶外：天氣與空氣品質 ----------
@@ -550,13 +544,10 @@ function renderEnvHud() {
   const pop = o.forecast && o.forecast[0] ? o.forecast[0].pop : null;
   const a = o.air;
   el.innerHTML = `
-    <span class="env-code">OUTSIDE ・ ${esc(o.place)}${o.stale ? ' ・ 舊資料' : ''}</span>
-    ${n ? `<span class="env-main">
-      <b class="env-temp">${fmt(n.temp, 1)}<small>°C</small></b>
-      <span class="env-wx">${esc(n.weather || '')}${t && t.min !== null ? `<small>${fmt(t.min)}–${fmt(t.max)}°</small>` : ''}</span>
-    </span>
-    <span class="env-row"><span>濕度 ${fmt(n.humidity)}%</span>${pop !== null ? `<span>降雨 ${fmt(pop)}%</span>` : ''}</span>` : ''}
-    ${a ? `<span class="env-aqi lvl-${aqiLevel(a.aqi)}"><span>AQI ${fmt(a.aqi)}</span><span>${esc(a.status)}</span></span>` : ''}`;
+    ${n ? `<b class="env-temp">${fmt(n.temp, 1)}°</b>
+    <span class="env-wx">${esc(n.weather || '')}${t && t.min !== null ? `<small>${fmt(t.min)}–${fmt(t.max)}°</small>` : ''}</span>` : ''}
+    ${pop !== null ? `<span class="env-wx">${fmt(pop)}%<small>降雨</small></span>` : ''}
+    ${a ? `<span class="env-wx lvl-${aqiLevel(a.aqi)}">${esc(a.status)}<small>AQI ${fmt(a.aqi)}</small></span>` : ''}`;
   el.hidden = false;
 }
 
@@ -566,11 +557,10 @@ function renderEnvSheet() {
   const n = o.now;
   const a = o.air;
   const reading = (value, unit, label, cls = '') => `<div class="reading ${cls}"><b>${esc(value)}<small>${esc(unit)}</small></b><span>${esc(label)}</span></div>`;
-  $('sheet').innerHTML = `
+  $('card').innerHTML = `
     <div class="sheet-head">
-      <div><h2 class="sheet-title" id="sheet-title">戶外 ・ ${esc(o.place)}</h2>
+      <div><h2 class="sheet-title">戶外 ・ ${esc(o.place)}</h2>
       <p class="sheet-sub">${n ? `${esc(n.station)}站 ${esc(hhmm(n.time))} 觀測 ・ 距家 ${fmt(n.km, 1)} km` : '沒有觀測資料'}</p></div>
-      <button class="sheet-close" data-nav data-nav-id="sheet-close" data-act="close">關閉</button>
     </div>
     ${o.stale ? '<p class="note">暫時拿不到最新資料，先顯示上一份。</p>' : ''}
     ${n ? `<div class="readings env-readings">
@@ -583,7 +573,7 @@ function renderEnvSheet() {
     <div class="env-forecast">${o.forecast.map((p) => `
       <div class="fc ${p.pop >= 50 ? 'is-wet' : ''}"><span class="fc-time">${esc(hhmm(p.start))}</span><b>${fmt(p.temp)}°</b><span class="fc-wx">${esc(p.weather)}</span><span class="fc-pop">${fmt(p.pop)}%</span></div>`).join('')}
     </div>` : ''}
-    ${a ? `<h3 class="env-sub">空氣品質 <span class="code">${esc(a.site)}測站 ・ ${esc(hhmm(String(a.time).replace(' ', 'T')))} ・ 距家 ${fmt(a.km, 1)} km</span></h3>
+    ${a ? `<h3 class="env-sub">空氣品質 <span class="sheet-sub">${esc(a.site)}測站 ・ ${esc(hhmm(String(a.time).replace(' ', 'T')))} ・ 距家 ${fmt(a.km, 1)} km</span></h3>
     <div class="readings env-readings">
       ${reading(fmt(a.aqi), '', `AQI ${a.status}`, `aqi lvl-${aqiLevel(a.aqi)}`)}
       ${reading(fmt(a.pm25), 'μg/m³', 'PM2.5')}
@@ -601,7 +591,7 @@ async function refreshOutdoor() {
     outdoor = await source.outdoor();
     keepFocus(() => {
       renderEnvHud();
-      if (ui.sheetId === ENV_SHEET) renderEnvSheet();
+      if (card && ui.sheetId === ENV_SHEET) renderEnvSheet();
     });
   } catch (e) {
     // 沒設金鑰或來源暫時壞掉：有舊的就留著，沒有就不顯示
@@ -637,7 +627,7 @@ function setView(view) {
   ui.view = view === 'radar' ? 'radar' : 'home';
   localStorage.setItem('smarthome.view', ui.view);
   $('app').dataset.view = ui.view;
-  document.querySelectorAll('.view-tab').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === ui.view)));
+  window.frameElement?.dispatchEvent(new CustomEvent('view', { detail: ui.view })); // 外殼最下面的分頁跟著亮
   clearInterval(trackTimer);
   if (ui.view === 'radar') {
     radar.start();
@@ -662,11 +652,12 @@ document.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-act]');
   if (!el || el.disabled || el.classList.contains('is-busy')) return;
   const act = el.dataset.act;
-  if (act === 'view') { setView(el.dataset.id); return; }
   if (act === 'follow') { radar.follow(el.dataset.id); renderRadar(); return; }
   if (act === 'radar-zoom') { radarZoom(Number(el.dataset.delta)); return; }
   if (act === 'radar-center') { radar.recenter(); renderRadar(); return; }
   if (act === 'radar-sethome') {
+    const who = track?.people.find((p) => p.id === el.dataset.id)?.name || '';
+    if (!await ask('把家設在這裡？', `以後「離家多遠」從${esc(who)}現在的位置算起，原本設的會換掉。`, [{ label: '設為家', primary: true, value: true }, { label: '取消', value: false }])) return;
     el.classList.add('is-busy');
     try {
       await source.setHome(el.dataset.id);
@@ -690,7 +681,8 @@ setupNav({
       if (radar.detached) { radar.recenter(); renderRadar(); sfx.back(); } else { setView('home'); sfx.back(); }
       return;
     }
-    if (ui.room !== 'all') { ui.room = 'all'; sfx.back(); renderAll(); }
+    if (ui.room !== 'all') { ui.room = 'all'; sfx.back(); renderAll(); return; }
+    window.frameElement?.dispatchEvent(new CustomEvent('leave'));
   },
   onShoulder: (d) => (ui.view === 'radar' ? cyclePerson(d) : shoulder(d)),
   onMove: () => sfx.move(),
@@ -709,51 +701,55 @@ setupNav({
 });
 
 // ---------- 開始與輪詢 ----------
-function showProblem(msg) {
-  $('devices').innerHTML = `<p class="devices-empty">${esc(msg)}</p>`;
-}
-
+const LAST = 'smarthome.last'; // 上次看到的家：打開先畫這份，再換成現在的
 let loading = false;
+let retried = false;
 async function refresh() {
   if (loading || document.hidden) return;
   if (ui.pending.size || document.querySelector('.is-busy')) return; // 正在操作就不要蓋掉畫面
   loading = true;
   try {
-    const home = await source.load();
-    ui.home = home;
-    setLink(source.live ? 'ok' : 'demo', source.live ? '已連到家裡' : '示範資料');
+    ui.home = await source.load();
+    if (source.live) localStorage.setItem(LAST, JSON.stringify(ui.home));
+    retried = false;
+    $('app').classList.remove('is-old');
+    tell(source.live ? '' : '這是示範資料，還沒有基地的鑰匙');
     renderAll();
   } catch (e) {
-    // 失敗就留著上一屏，只換狀態燈
-    if (e.status === 401) setLink('down', '入口鑰匙不對');
-    else setLink('down', '連不到家裡');
-    if (!ui.home) {
-      showProblem(e.status === 401
-        ? '入口鑰匙不對。請用家裡給的連結重新打開。'
-        : '連不到家裡。電腦可能關機，或連線正在重開，稍後會自動再試。');
+    if (e.status !== 401 && !retried && await newOrigin()) { // 隧道換了網址
+      retried = true;
+      loading = false;
+      refreshOutdoor();
+      refreshTrack();
+      refresh();
+      return;
     }
+    retried = false;
+    // 失敗就留著上一屏，只說一句
+    const why = e.status === 401 ? '基地的鑰匙不對，請用家裡給的連結重新打開' : `連不到家裡，${ui.home ? '這是上次看到的樣子' : '稍後會自動再試'}`;
+    if (ui.home) tell(why); else $('devices').innerHTML = `<p class="devices-empty">${why}</p>`;
   } finally {
     loading = false;
   }
 }
 
 async function start() {
-  renderDate();
-  setInterval(renderDate, 30000);
-  setLink('', source.live ? '連線中' : '示範資料');
-  await refresh();
+  if (source.live) {
+    try { ui.home = JSON.parse(localStorage.getItem(LAST)); } catch { /* 壞了就當沒有 */ }
+    if (ui.home) { $('app').classList.add('is-old'); renderAll(); }
+  }
   // 開機：先讓畫面以倒下的姿勢算好樣式，再立起來。
   // 用計時器不用 requestAnimationFrame：分頁在背景時後者不會跑，畫面會一直倒著。
-  getComputedStyle($('plan')).transform;
-  setTimeout(() => $('app').classList.remove('is-booting'), 60);
+  const rise = () => { getComputedStyle($('plan')).transform; setTimeout(() => $('app').classList.remove('is-booting'), 60); };
   setView(localStorage.getItem('smarthome.view') || 'home');
+  if (ui.home) rise();
   refreshOutdoor();
+  await refresh();
+  rise();
   setInterval(refreshOutdoor, OUTDOOR_POLL_MS);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshOutdoor(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshTrack(); });
-  if (source.live) {
-    setInterval(refresh, POLL_MS);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
-  }
+  if (source.live) setInterval(refresh, POLL_MS);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); refreshOutdoor(); refreshTrack(); } });
 }
+// 給外殼用：最下面的分頁、返回
+window.base = { setView, back: closeSheet };
 start();

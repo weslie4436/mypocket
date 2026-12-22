@@ -1,23 +1,23 @@
 // 口袋門面外殼：換頁（網址 # 的 v＝畫面）、最下面一列（返回、分頁）、播放條、連線提示。
 // 整個門面是單頁：離開音樂頁歌不能停，所以只有進遊戲（play.html）才整頁跳轉。
-import { $, toast, go, goBack, setNav, hashParams, closeSheet, sheetOpen } from './ui.js?v=2612222044';
-import './no_zoom.js?v=2612222044';
-import { sfx } from './sfx.js?v=2612222044';
-import { vault, startPing } from './vault.js?v=2612222044';
-import { player } from './player.js?v=2612222044';
-import { crate } from './crate.js?v=2612222044';
-import { library } from './library.js?v=2612222044';
-import { saves } from './saves.js?v=2612222044';
-import { covers } from './covers.js?v=2612222044';
-import { particles } from './particles.js?v=2612222044';
-import { ICON } from './icons.js?v=2612222044';
-import * as home from './home.js?v=2612222044';
-import * as music from './music.js?v=2612222044';
-import * as games from './games.js?v=2612222044';
-import * as settings from './settings.js?v=2612222044';
-import * as books from './books.js?v=2612222044';
-import * as reader from './reader.js?v=2612222044';
-import * as videos from './videos.js?v=2612222044';
+import { $, toast, go, goBack, setNav, hashParams, closeSheet, sheetOpen } from './ui.js?v=2612222115';
+import './no_zoom.js?v=2612222115';
+import { sfx } from './sfx.js?v=2612222115';
+import { vault, startPing } from './vault.js?v=2612222115';
+import { player } from './player.js?v=2612222115';
+import { crate } from './crate.js?v=2612222115';
+import { library } from './library.js?v=2612222115';
+import { saves } from './saves.js?v=2612222115';
+import { covers } from './covers.js?v=2612222115';
+import { particles } from './particles.js?v=2612222115';
+import { ICON } from './icons.js?v=2612222115';
+import * as home from './home.js?v=2612222115';
+import * as music from './music.js?v=2612222115';
+import * as games from './games.js?v=2612222115';
+import * as settings from './settings.js?v=2612222115';
+import * as books from './books.js?v=2612222115';
+import * as reader from './reader.js?v=2612222115';
+import * as videos from './videos.js?v=2612222115';
 
 // mount(el, {slot, params, first}) 回傳離開時要叫的函式，或 {update(params), unmount}：同一頁只換參數時叫 update，不重畫
 const VIEWS = {
@@ -33,13 +33,29 @@ const VIEWS = {
   settings: { title: '設定', parent: 'home', mount: settings.mount },
 };
 const FULL = ['read', 'watch']; // 滿版：自己有返回，不放下面那列
+const VER = new URL(import.meta.url).searchParams.get('v') || '';
 
-// 基地：SmartHome 門面原樣搬進 base/，放在 iframe 裡（cairn/PLAN.md 階段 4）
-function mountBase(el) {
+// 基地：放在 iframe 裡（base/，說明在它的 index.html）。分頁放最下面，返回先收裡面開著的操作卡
+function mountBase(el, { slot }) {
   const hk = hashParams().get('hk');
-  el.innerHTML = `<iframe class="base-frame" src="base/index.html?v=1${hk ? `#k=${encodeURIComponent(hk)}` : ''}" title="基地" allow="geolocation"></iframe>`;
-  particles.scene('dust', () => ({ gain: 0 }));
-  return () => {};
+  el.innerHTML = `<iframe class="base-frame" src="base/index.html?v=${VER}${hk ? `#k=${encodeURIComponent(hk)}` : ''}" title="基地"></iframe>`;
+  const frame = el.firstChild, KEEP = 'smarthome.view';
+  slot.innerHTML = [['home', '居家', 'house'], ['radar', '雷達', 'radar']].map(([k, nm, ic]) => `<button class="tab" data-tab="${k}" type="button">${ICON[ic]}<span>${nm}</span></button>`).join('');
+  const paint = (k) => slot.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === k));
+  paint(localStorage.getItem(KEEP) === 'radar' ? 'radar' : 'home');
+  slot.onclick = (e) => {
+    const k = e.target.closest('.tab')?.dataset.tab;
+    if (!k) return;
+    sfx.move();
+    paint(k);
+    localStorage.setItem(KEEP, k); // 裡面還沒載好也沒關係，它一開就會讀這個
+    frame.contentWindow.base?.back();
+    frame.contentWindow.base?.setView(k);
+  };
+  frame.addEventListener('view', (e) => paint(e.detail)); // 裡面用鍵盤換了畫面
+  frame.addEventListener('leave', back);
+  particles.scene('dust', () => ({ gain: 0.5, tint: 0.1 }));
+  return { unmount() {}, back: () => !!frame.contentWindow.base?.back() };
 }
 
 // ---------- 換頁 ----------
@@ -82,7 +98,7 @@ setNav(render);
 window.addEventListener('popstate', () => render());
 window.addEventListener('hashchange', () => render());
 
-const back = () => goBack(VIEWS[now?.name]?.parent || 'home');
+const back = () => { if (!now?.api?.back?.()) goBack(VIEWS[now?.name]?.parent || 'home'); };
 $('back').innerHTML = ICON.back;
 $('back').onclick = () => { sfx.back(); back(); };
 document.addEventListener('keydown', (e) => {
@@ -205,8 +221,7 @@ async function checkUpdate() {
   try {
     const html = await (await fetch('./index.html', { cache: 'no-store' })).text();
     const next = html.match(/app\.js\?v=(\d+)/)?.[1];
-    const mine = new URL(import.meta.url).searchParams.get('v');
-    if (!next || next === mine || player.playing || sessionStorage.getItem('mypocket.updated') === next) return;
+    if (!next || next === VER || player.playing || sessionStorage.getItem('mypocket.updated') === next) return;
     sessionStorage.setItem('mypocket.updated', next);
     location.replace(`${location.pathname}?u=${next}${location.hash}`);
   } catch { /* 沒網路就照舊版用 */ }
@@ -217,4 +232,4 @@ window.addEventListener('pageshow', (e) => { if (e.persisted) checkUpdate(); });
 
 window.__pocket = { player, crate, particles, library, vault, go }; // 測試用
 // ?selftest：自動測音樂流程（cairn/PLAN.md 階段 2 驗收）
-if (new URLSearchParams(location.search).has('selftest')) import('./selftest.js?v=2612222044').then((m) => m.run());
+if (new URLSearchParams(location.search).has('selftest')) import('./selftest.js?v=2612222115').then((m) => m.run());

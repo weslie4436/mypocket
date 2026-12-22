@@ -56,6 +56,11 @@ export const sfx = {
     tone(150, 0, 0.16, { type: 'sawtooth', gain: 0.04 });
     tone(150, 0.2, 0.16, { type: 'sawtooth', gain: 0.04 });
   },
+  done() { // 家電收到指令
+    if (!enabled) return;
+    tone(880, 0, 0.06, { type: 'triangle', gain: 0.05 });
+    tone(1320, 0.07, 0.12, { type: 'triangle', gain: 0.05 });
+  },
   launch() {
     if (!enabled) return;
     tone(440, 0, 0.12, { type: 'triangle', gain: 0.05, to: 880 });

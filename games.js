@@ -1,15 +1,16 @@
 // GBA：唱片式封面牆（排法在 coverflow.js）。上次玩的排第一，往右是更早玩的，頭尾相接。
 // 點中間那張或「開始」就進遊戲（play.html）；音樂自動暫停，不問。
-import { sfx } from './sfx.js?v=2612222044';
-import { $, esc, wait } from './ui.js?v=2612222044';
-import { vault } from './vault.js?v=2612222044';
-import { player } from './player.js?v=2612222044';
-import { library } from './library.js?v=2612222044';
-import { covers } from './covers.js?v=2612222044';
-import { saves } from './saves.js?v=2612222044';
-import { coverflow } from './coverflow.js?v=2612222044';
-import { particles } from './particles.js?v=2612222044';
-import { ICON } from './icons.js?v=2612222044';
+import { sfx } from './sfx.js?v=2612222115';
+import { $, esc, wait } from './ui.js?v=2612222115';
+import { vault } from './vault.js?v=2612222115';
+import { player } from './player.js?v=2612222115';
+import { library } from './library.js?v=2612222115';
+import { covers } from './covers.js?v=2612222115';
+import { saves } from './saves.js?v=2612222115';
+import { coverflow } from './coverflow.js?v=2612222115';
+import { particles } from './particles.js?v=2612222115';
+import { warm } from './warm.js?v=2612222115';
+import { ICON } from './icons.js?v=2612222115';
 
 const RECENT = 'mypocket.recentGames';
 const FIND_AT = 30; // 超過這麼多款才需要搜尋
@@ -96,6 +97,7 @@ export function mount(el) {
     if (r) particles.burst(r.left - v.left + r.width / 2, r.top - v.top + r.height / 2, { n: 70, power: 330, up: 0.15, size: 3, life: 0.9 });
     q('gwo').classList.add('on');
     await wait(370);
+    warm.stop();
     location.href = playUrl(g.id);
   }
   // 清單更新：順序和封面都沒變就只換文字，不重排
@@ -115,6 +117,7 @@ export function mount(el) {
     w.replaceWith(fresh);
     render();
     library.load('games');
+    warm.start();
     if (wasPlaying) { wasPlaying = false; player.audio.play().then(() => { player.wantPlay = true; }).catch(() => {}); }
   };
   window.addEventListener('pageshow', awake);
@@ -131,8 +134,10 @@ export function mount(el) {
   const off = library.on((k) => { if (k === 'games') refresh(); });
   render();
   library.load('games');
+  const wt = setTimeout(warm.start, 500); // 先讓清單和封面走
+  document.addEventListener('visibilitychange', warm.start);
   particles.scene('floor', floorAt(() => flow, q('gs'), info));
-  return () => { off(); clearTimeout(qt); flow?.destroy(); document.removeEventListener('keydown', onKey); window.removeEventListener('pageshow', awake); };
+  return () => { off(); clearTimeout(qt); clearTimeout(wt); document.removeEventListener('visibilitychange', warm.start); flow?.destroy(); document.removeEventListener('keydown', onKey); window.removeEventListener('pageshow', awake); };
 }
 
 // 封面牆腳下的流動地板：地平線在封面腰部，往下鋪到畫面底（書架也用這個）

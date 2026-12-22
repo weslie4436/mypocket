@@ -19,6 +19,8 @@ export const ICON = {
   hearted: solid(`<path d="${HEART}"/>`),
   queue: line('<path d="M4 6h11M4 11h11M4 16h6M17 12.5v7.2l5-3.6z"/>'),
   tracks: line('<path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/>', 2.3),
+  house: line('<path d="M4 11.3 12 4.6l8 6.7M6.2 9.7v9.7h11.6V9.7M10 19.4v-5h4v5"/>'),
+  radar: line('<circle cx="12" cy="12" r="8.7"/><circle cx="12" cy="12" r="4.1"/><path d="M12 12l5.9-5.9M7.2 8.4h.01"/>', 1.9),
   disc: line('<circle cx="12" cy="12" r="8.7"/><circle cx="12" cy="12" r="2.6"/><path d="M6.4 11.2A5.7 5.7 0 0 1 11 6.4"/>', 1.9),
   person: line('<circle cx="12" cy="8" r="3.9"/><path d="M4.6 20c.7-4 3.6-6 7.4-6s6.7 2 7.4 6"/>'),
   search: line('<circle cx="10.6" cy="10.6" r="6.3"/><path d="M15.3 15.3 20 20"/>', 2.2),
