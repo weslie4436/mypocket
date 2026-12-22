@@ -1,7 +1,7 @@
 // 節拍：家裡先算好的音量與鼓點（server/beats.py），照播放位置讀出來。不碰 <audio> 的聲音路徑（接 Web Audio 會停掉背景播放）。
 // 播放頁的干擾（fx.js）和背景粒子（particles.js）共用這一份，兩邊才會同一拍動。
-import { vault } from './vault.js?v=2612222358';
-import { player } from './player.js?v=2612222358';
+import { vault } from './vault.js?v=2612230009';
+import { player } from './player.js?v=2612230009';
 
 const DECAY = 0.13; // 一拍的餘波多久退掉（秒）
 const cache = new Map();

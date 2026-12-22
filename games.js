@@ -1,16 +1,16 @@
 // GBA：唱片式封面牆（排法在 coverflow.js）。上次玩的排第一，往右是更早玩的，頭尾相接。
 // 點中間那張或「開始」就進遊戲（play.html）；音樂自動暫停，不問。
-import { sfx } from './sfx.js?v=2612222358';
-import { $, esc, wait } from './ui.js?v=2612222358';
-import { vault } from './vault.js?v=2612222358';
-import { player } from './player.js?v=2612222358';
-import { library } from './library.js?v=2612222358';
-import { covers } from './covers.js?v=2612222358';
-import { saves } from './saves.js?v=2612222358';
-import { coverflow } from './coverflow.js?v=2612222358';
-import { particles } from './particles.js?v=2612222358';
-import { warm } from './warm.js?v=2612222358';
-import { ICON } from './icons.js?v=2612222358';
+import { sfx } from './sfx.js?v=2612230009';
+import { $, esc, wait } from './ui.js?v=2612230009';
+import { vault } from './vault.js?v=2612230009';
+import { player } from './player.js?v=2612230009';
+import { library } from './library.js?v=2612230009';
+import { covers } from './covers.js?v=2612230009';
+import { saves } from './saves.js?v=2612230009';
+import { coverflow } from './coverflow.js?v=2612230009';
+import { particles } from './particles.js?v=2612230009';
+import { warm } from './warm.js?v=2612230009';
+import { ICON } from './icons.js?v=2612230009';
 
 const RECENT = 'mypocket.recentGames';
 const FIND_AT = 30; // 超過這麼多款才需要搜尋

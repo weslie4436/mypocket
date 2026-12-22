@@ -1,16 +1,16 @@
 // 影片：串流平台式，大預覽＋分列。點哪部就從上次看到的地方播。
 // 播放器（#v=watch&w=<id>）蓋滿整個畫面，控制全在下緣：返回、退 10 秒、播放、進 10 秒、更多（字幕、從頭、全螢幕）。
 // 點畫面叫出／藏起控制；兩側點兩下倒轉／快轉 10 秒；MV 播完自動接下一部；離開記住看到哪。
-import { sfx } from './sfx.js?v=2612222358';
-import { esc, toast, go, goBack, fmtTime, menu, clamp } from './ui.js?v=2612222358';
-import { vault } from './vault.js?v=2612222358';
-import { library } from './library.js?v=2612222358';
-import { progress } from './progress.js?v=2612222358';
-import { player } from './player.js?v=2612222358';
-import { covers } from './covers.js?v=2612222358';
-import { mender } from './mend.js?v=2612222358';
-import { particles } from './particles.js?v=2612222358';
-import { ICON } from './icons.js?v=2612222358';
+import { sfx } from './sfx.js?v=2612230009';
+import { esc, toast, go, goBack, fmtTime, menu, clamp } from './ui.js?v=2612230009';
+import { vault } from './vault.js?v=2612230009';
+import { library } from './library.js?v=2612230009';
+import { progress } from './progress.js?v=2612230009';
+import { player } from './player.js?v=2612230009';
+import { covers } from './covers.js?v=2612230009';
+import { mender } from './mend.js?v=2612230009';
+import { particles } from './particles.js?v=2612230009';
+import { ICON } from './icons.js?v=2612230009';
 
 const SUB_STORE = 'mypocket.subLang';
 const LAST = 'mypocket.lastVideo';

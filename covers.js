@@ -1,7 +1,7 @@
 // 封面：抓過一次就留在這台（Cache Storage）。
 // 媒體票每天換，直接用網址的話每天都要重抓一輪；這裡用「封面代號＠大小」當鑰匙，換票、換隧道都不用重來，離線也看得到。
 // 也順便算出每張封面的主色，給粒子染色。
-import { vault } from './vault.js?v=2612222358';
+import { vault } from './vault.js?v=2612230009';
 
 const STORE = 'mypocket-covers-1';
 const LANES = 6; // 同時向家裡拿幾張
@@ -11,12 +11,29 @@ const tints = new Map();
 let store;
 const open = () => (store ??= (globalThis.caches ? caches.open(STORE).catch(() => null) : Promise.resolve(null)));
 
+// 輪到下一張時挑「眼前的」：離畫面正中間最近的先，看不到的往後，已經離開那一頁的最後。
+// 照先後排的話，連換幾頁就得等前面幾頁的封面都抓完
 let busy = 0;
-const line = [];
-async function lane(fn) {
-  if (busy >= LANES) await new Promise((r) => line.push(r));
+const line = [];         // 排隊中的 { key, go }
+const spot = new Map();  // 代號@大小 → 要畫在哪一格（沒記的是播放條、粒子要的，先給）
+function far(key) {
+  const el = spot.get(key);
+  if (!el) return 0;
+  if (!el.isConnected) return 1e6;
+  const r = el.getBoundingClientRect();
+  const out = !r.width || r.right < 0 || r.left > innerWidth || r.bottom < 0 || r.top > innerHeight;
+  return Math.hypot((r.left + r.right - innerWidth) / 2, (r.top + r.bottom - innerHeight) / 2) + (out ? 1e5 : 0);
+}
+async function lane(key, fn) {
+  if (busy >= LANES) await new Promise((go) => line.push({ key, go }));
   busy++;
-  try { return await fn(); } finally { busy--; line.shift()?.(); }
+  try { return await fn(); } finally {
+    busy--;
+    if (line.length) {
+      const d = line.map((j) => far(j.key));
+      line.splice(d.indexOf(Math.min(...d)), 1)[0].go();
+    }
+  }
 }
 
 async function blobOf(key) {
@@ -30,7 +47,7 @@ async function blobOf(key) {
   // no-store：鎖定畫面會用同一個網址先抓一次（player.js 的 mediaSession），那份沒帶來源，瀏覽器拿它回給這裡就整個擋掉，封面永遠空白
   let res;
   for (let i = 0; ; i++) {
-    res = await lane(() => fetch(vault.cover(id, size), { cache: 'no-store' })).catch(() => null);
+    res = await lane(key, () => fetch(vault.cover(id, size), { cache: 'no-store' })).catch(() => null);
     if (res?.ok) break;
     if (i >= 2 || res?.status === 404) throw new Error(`cover ${res?.status || '連不到'}`);
     await new Promise((r) => setTimeout(r, 700 * (i + 1)));
@@ -50,7 +67,7 @@ export const covers = {
     const key = `${id}@${size}`;
     if (urls.has(key)) return Promise.resolve(urls.get(key));
     if (!jobs.has(key)) {
-      jobs.set(key, blobOf(key).then((b) => { const u = URL.createObjectURL(b); urls.set(key, u); return u; }).finally(() => jobs.delete(key)));
+      jobs.set(key, blobOf(key).then((b) => { const u = URL.createObjectURL(b); urls.set(key, u); return u; }).finally(() => { jobs.delete(key); spot.delete(key); }));
     }
     return jobs.get(key);
   },
@@ -67,6 +84,7 @@ export const covers = {
     const u = urls.get(key);
     if (u) { set(u); return; }
     const [id, size] = key.split('@');
+    spot.set(key, el);
     this.get(id, size).then(set).catch(() => { waiting.add(el); refill(); });
   },
   fill(root) { root.querySelectorAll('[data-cv]').forEach((el) => this.paint(el)); },

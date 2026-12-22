@@ -1,9 +1,9 @@
 // 唱片牆：中間那枚朝前、往前推；兩邊斜 64° 疊在後面、越遠越暗；選中那枚四角有括號、停下來時掃過一道光；地上有淡倒影。
 // 外觀照掌機 scr_wall.c／scr_books.c；動作是跟著手指連續滑的：拖多少動多少，甩出去會滑行，再吸到最近的一枚。
 // 點兩邊那枚＝轉過去，點中間那枚＝打開。頭尾相接（枚數夠多才接）。
-import { sfx } from './sfx.js?v=2612222358';
-import { covers } from './covers.js?v=2612222358';
-import { mod, clamp } from './ui.js?v=2612222358';
+import { sfx } from './sfx.js?v=2612230009';
+import { covers } from './covers.js?v=2612230009';
+import { mod, clamp } from './ui.js?v=2612230009';
 
 const ROT = 64;       // 1.117 rad
 const SIDE = 7;       // 兩邊各畫幾枚
@@ -100,7 +100,7 @@ export function coverflow(stage, o) {
     if (!G || !n) return;
     const c0 = Math.round(pos), lo = c0 - side - 1, hi = c0 + side + 1;
     for (const [k, c] of cards) if (k < lo || k > hi) { c.el.remove(); cards.delete(k); }
-    for (let k = lo; k <= hi; k++) if (inside(k) && !cards.has(k)) make(k);
+    for (let d = 0; d <= side + 1; d++) for (const k of d ? [c0 - d, c0 + d] : [c0]) if (inside(k) && !cards.has(k)) make(k); // 從中間往兩邊擺：封面也照這個順序去拿
     const f0 = Math.floor(pos), fr = pos - f0;
     const mid = wOf(f0) * (1 - fr) + wOf(f0 + 1) * fr; // 中間那枚佔多寬（滑到一半時取兩枚之間）
     for (const [k, c] of cards) {
