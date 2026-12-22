@@ -1,7 +1,7 @@
 // 封面：抓過一次就留在這台（Cache Storage）。
 // 媒體票每天換，直接用網址的話每天都要重抓一輪；這裡用「封面代號＠大小」當鑰匙，換票、換隧道都不用重來，離線也看得到。
 // 也順便算出每張封面的主色，給粒子染色。
-import { vault } from './vault.js?v=2612222207';
+import { vault } from './vault.js?v=2612222259';
 
 const STORE = 'mypocket-covers-1';
 const LANES = 6; // 同時向家裡拿幾張
@@ -67,7 +67,7 @@ export const covers = {
     const u = urls.get(key);
     if (u) { set(u); return; }
     const [id, size] = key.split('@');
-    this.get(id, size).then(set).catch(() => { waiting.add(el); });
+    this.get(id, size).then(set).catch(() => { waiting.add(el); refill(); });
   },
   fill(root) { root.querySelectorAll('[data-cv]').forEach((el) => this.paint(el)); },
   // 長清單：捲到附近才拿
@@ -101,11 +101,15 @@ export const covers = {
   },
 };
 
-// 剛才沒拿到的（家裡還沒連上）：連上就補
-const waiting = new Set();
-vault.onChange(() => {
-  if (!vault.online || !waiting.size) return;
-  const again = [...waiting].filter((el) => el.isConnected);
-  waiting.clear();
-  again.forEach((el) => covers.paint(el));
-});
+// 剛才沒拿到的（隧道斷了一下、家裡忙不過來）：家裡一回話就補。同一張最多補六輪，免得壞掉的一直要
+const waiting = new Set(), rounds = new Map();
+let filling = null;
+function refill() {
+  filling ??= vault.settle().then(() => new Promise((r) => setTimeout(r, 700))).then(() => {
+    filling = null;
+    const els = [...waiting].filter((el) => el.isConnected && (rounds.get(el.dataset.cv) || 0) < 6);
+    waiting.clear();
+    for (const k of new Set(els.map((el) => el.dataset.cv))) rounds.set(k, (rounds.get(k) || 0) + 1);
+    els.forEach((el) => covers.paint(el));
+  });
+}

@@ -1,15 +1,16 @@
 // 影片：串流平台式，大預覽＋分列。點哪部就從上次看到的地方播。
 // 播放器（#v=watch&w=<id>）蓋滿整個畫面，控制全在下緣：返回、退 10 秒、播放、進 10 秒、更多（字幕、從頭、全螢幕）。
 // 點畫面叫出／藏起控制；兩側點兩下倒轉／快轉 10 秒；MV 播完自動接下一部；離開記住看到哪。
-import { sfx } from './sfx.js?v=2612222207';
-import { esc, toast, go, goBack, fmtTime, menu, clamp } from './ui.js?v=2612222207';
-import { vault } from './vault.js?v=2612222207';
-import { library } from './library.js?v=2612222207';
-import { progress } from './progress.js?v=2612222207';
-import { player } from './player.js?v=2612222207';
-import { covers } from './covers.js?v=2612222207';
-import { particles } from './particles.js?v=2612222207';
-import { ICON } from './icons.js?v=2612222207';
+import { sfx } from './sfx.js?v=2612222259';
+import { esc, toast, go, goBack, fmtTime, menu, clamp } from './ui.js?v=2612222259';
+import { vault } from './vault.js?v=2612222259';
+import { library } from './library.js?v=2612222259';
+import { progress } from './progress.js?v=2612222259';
+import { player } from './player.js?v=2612222259';
+import { covers } from './covers.js?v=2612222259';
+import { mender } from './mend.js?v=2612222259';
+import { particles } from './particles.js?v=2612222259';
+import { ICON } from './icons.js?v=2612222259';
 
 const SUB_STORE = 'mypocket.subLang';
 const LAST = 'mypocket.lastVideo';
@@ -126,7 +127,7 @@ function playerView(el, first) {
   const video = $('vv'), uiEl = $('vui'), seek = $('vseek');
   const ac = new AbortController(); // 離開時把影片的事件全部拆掉（清掉 src 也會發事件）
   const on = (ev, fn) => video.addEventListener(ev, fn, { signal: ac.signal });
-  let v = null, startAt = 0, retried = 0, seeking = false, subIdx = -1, subUrls = [];
+  let v = null, startAt = 0, seeking = false, subIdx = -1, subUrls = [];
   let hideT, saveT, tapT, lastTap = 0;
 
   // ---- 換片：同一個 <video> 換 src，iPhone 才能自動接下一部
@@ -135,7 +136,7 @@ function playerView(el, first) {
     if (v) save(true);
     v = next;
     localStorage.setItem(LAST, v.id);
-    retried = 0;
+    mend.reset();
     const p = progress.get('video', v.id);
     startAt = p && !p.done && p.pos > 5 && p.pos < v.duration - 10 ? p.pos : 0;
     $('vt').textContent = v.title;
@@ -205,25 +206,20 @@ function playerView(el, first) {
   // ---- 影片事件 ----
   on('loadedmetadata', () => { if (startAt) { video.currentTime = startAt; flash(`<span>從 ${fmtTime(startAt)} 接著看</span>`); startAt = 0; } paintTime(); });
   on('timeupdate', () => { paintTime(); if (!saveT) saveT = setTimeout(() => { saveT = 0; save(); }, 5000); });
-  on('play', () => { paintPlay(); showUi(); });
-  on('pause', () => { paintPlay(); showUi(true); save(true); });
+  let want = true; // 使用者想不想看。斷線時瀏覽器會自己變成暫停，那個不算
+  on('play', () => { want = true; paintPlay(); showUi(); });
+  on('pause', () => { if (!video.error) want = false; paintPlay(); showUi(true); save(true); });
   on('ended', () => {
     save(true);
     const n = v.group === CHAIN && nextOf();
     if (n) { flash(`<span>接著播　${esc(n.title)}</span>`); swap(n); } else showUi(true);
   });
-  on('error', async () => {
-    if (!video.getAttribute('src')) return;
-    if (retried++ >= 2) { toast('影片播不了，可能家裡離線', true); return; }
-    const at = video.currentTime;
-    await vault.refreshOrigin();
-    vault.dropTicket();
-    await vault.ensureTicket().catch(() => {});
-    if (ac.signal.aborted) return;
-    startAt = at;
-    video.src = vault.media(`/m/video/${v.id}`);
-    video.play().catch(() => {});
-  });
+  const mend = mender(video, { // 斷線、換網址、票過期：自己接回來
+    path: () => `/m/video/${v.id}`,
+    at: (sec) => { startAt = sec; },
+    want: () => want,
+    fail: () => toast('影片播不了，可能家裡離線', true),
+  }, ac.signal);
 
   // ---- 手勢：點一下叫出／藏起；兩側點兩下 ±10 秒 ----
   $('vp').addEventListener('click', (e) => {

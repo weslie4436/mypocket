@@ -1,12 +1,12 @@
 // 基地的外殼：居家（立體平面圖、場景、裝置）和雷達。操作卡、提示、音效用口袋那一套（../ui.js、../sfx.js）。
-import { $, esc, toast, sheet, ask } from '../ui.js?v=2612222207';
-import { sfx } from '../sfx.js?v=2612222207';
-import { KINDS, VACUUM_STATUS, LAUNDRY_STATE } from './home-model.js?v=2612222207';
-import { ICONS } from './icons.js?v=2612222207';
-import { setupNav } from './nav.js?v=2612222207';
-import { createMockHome } from './mock-home.js?v=2612222207';
-import { createVaultHome } from './vault-home.js?v=2612222207';
-import { createRadar, formatDist, ago } from './radar.js?v=2612222207';
+import { $, esc, toast, sheet, ask } from '../ui.js?v=2612222259';
+import { sfx } from '../sfx.js?v=2612222259';
+import { KINDS, VACUUM_STATUS, LAUNDRY_STATE } from './home-model.js?v=2612222259';
+import { ICONS } from './icons.js?v=2612222259';
+import { setupNav } from './nav.js?v=2612222259';
+import { createMockHome } from './mock-home.js?v=2612222259';
+import { createVaultHome } from './vault-home.js?v=2612222259';
+import { createRadar, formatDist, ago } from './radar.js?v=2612222259';
 
 const enc = (v) => esc(JSON.stringify(v));
 

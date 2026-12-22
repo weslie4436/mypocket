@@ -2,8 +2,8 @@
 // 漏列一個檔不會壞，只是那個檔要現抓。
 const FRESH = 9 * 60e3; // GitHub Pages 的檔案在瀏覽器裡保鮮十分鐘
 const FILES = [
-  './play.js?v=2612222207', './gba_pad.js?v=2612222207', './gba_keys.js?v=2612222207', './one_hand.js?v=2612222207', './gba.css?v=2612222207', './ejs/loader.js?v=2612222207',
-  './app.css?v=2612222207', './ui.js?v=2612222207', './no_zoom.js?v=2612222207', './vault.js?v=2612222207', './covers.js?v=2612222207', './icons.js?v=2612222207', './saves.js?v=2612222207', './sfx.js?v=2612222207',
+  './play.js?v=2612222259', './gba_pad.js?v=2612222259', './gba_keys.js?v=2612222259', './one_hand.js?v=2612222259', './gba.css?v=2612222259', './ejs/loader.js?v=2612222259',
+  './app.css?v=2612222259', './ui.js?v=2612222259', './no_zoom.js?v=2612222259', './vault.js?v=2612222259', './covers.js?v=2612222259', './icons.js?v=2612222259', './saves.js?v=2612222259', './sfx.js?v=2612222259',
   ...['play.html', 'pad/key.webp', 'ejs/emulator.min.js', 'ejs/emulator.min.css', 'ejs/localization/zh-TW.json', 'ejs/cores/reports/mgba.json', 'ejs/compression/extract7z.js'], // 這幾個沒有版號，照模擬器自己要的網址寫
 ];
 let last = 0, ctl = null;

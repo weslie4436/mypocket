@@ -17,6 +17,9 @@ function readKey() {
   return k || localStorage.getItem(KEY_STORE) || '';
 }
 
+// 連不到之後，隔幾秒再問一次。隧道常常斷個五到十五秒，一恢復就要接上；問完這些還不在，就每 10 秒問一次
+const AGAIN = [1, 1.5, 2, 2, 2, 2, 2, 3, 3, 3, 5, 5];
+
 const listeners = new Set();
 let ticket = null;
 try { ticket = JSON.parse(localStorage.getItem(TICKET_STORE) || 'null'); } catch { ticket = null; }
@@ -27,11 +30,13 @@ export const vault = {
   online: null, // null＝還不知道
   lastError: '',
   fails: 0,     // 連續幾次問不到。一次太慢不算離線，連兩次才算
+  downAt: 0,    // 從什麼時候開始連不到
 
   onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   _emit() { listeners.forEach((fn) => { try { fn(this); } catch (e) { console.error(e); } }); },
   _setOnline(on, err = '') {
     if (this.online !== on || this.lastError !== err) {
+      if (!on && this.online !== false) this.downAt = Date.now();
       this.online = on;
       this.lastError = err;
       this._emit();
@@ -119,10 +124,23 @@ export const vault = {
     } catch {
       if (await this.refreshOrigin()) return this.ping();
       if (++this.fails >= 2 || this.online == null) this._setOnline(false, '連不到家裡');
-      else setTimeout(() => this.check(), 1500); // 連兩次問不到才算離線
+      this.back();
       return false;
     }
   },
+
+  // 一直問到家裡回話為止，大家共用同一個
+  back() {
+    this.backing ??= (async () => {
+      for (let n = 0; ; n++) {
+        await new Promise((r) => setTimeout(r, (AGAIN[n] || 10) * 1000));
+        if (await this.ping()) return;
+      }
+    })().finally(() => { this.backing = null; });
+    return this.backing;
+  },
+  // 剛才有東西沒拿到：家裡在就馬上回來，不在就等到在
+  async settle() { if (!await this.check()) await this.back(); },
 
   // 媒體票：剩不到 minLeft 毫秒就換新的
   async ensureTicket(minLeft = 3600e3) {

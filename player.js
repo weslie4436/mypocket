@@ -2,15 +2,19 @@
 // 背景播放的重點：
 // - ended 事件裡「立刻」換 src 並 play()，中間不能等任何網路請求（鎖定畫面沒有使用者手勢）。
 //   所以播放順序、每首的網址、媒體票都事先備好；票剩不到 1 小時就在背景先換。
+// - 下一首先整首抓好放著（ahead）：換歌不用等，隧道剛好斷線歌也不會停。這台放不放得了，要先在畫面亮著時證明過。
 // - 不用 Web Audio 播音樂；Media Session 給鎖定畫面與控制中心按鈕。
 // 播放規則（照一般播放軟體）：
 // - 從哪張唱片點的，就照那張往下播（from＝來源）；自己插播的排在它前面。
 // - 播放模式一顆鍵輪流切：順序循環 → 單曲循環 → 隨機循環。換一張唱片時單曲循環自動解除。
 // - 隨機循環整輪播完再打亂一次；播超過 3 秒按上一首回到開頭。
-import { vault } from './vault.js?v=2612222207';
-import { crate, variety, freshStart, radio } from './crate.js?v=2612222207';
+import { vault } from './vault.js?v=2612222259';
+import { crate, variety, freshStart, radio } from './crate.js?v=2612222259';
+import { mender } from './mend.js?v=2612222259';
 
 const STORE = 'mypocket.player';
+const AHEAD = 75; // 剩這麼多秒就開始抓下一首
+const LONG = 600; // 超過十分鐘的合輯太大（有一首 201 MB），不整首放進記憶體，照舊邊播邊抓
 const COUNT_SEC = 30; // 聽超過這麼久才算聽過一次
 const audio = document.getElementById('audio');
 const listeners = new Set();
@@ -26,7 +30,6 @@ export const player = {
   shuffle: false,
   repeat: 'all',
   startAt: 0,        // 還原進度用：下次載入時跳到這裡
-  retries: 0,
   wantPlay: false,   // 使用者想不想讓它播（出錯重接時用）
   touched: false,    // 這次打開之後有沒有播過（首頁要不要放那顆黑膠）
   updated: 0,
@@ -78,15 +81,18 @@ export const player = {
   load(autoplay, at = 0) {
     const t = this.current;
     if (!t) return;
-    this.retries = 0;
+    mend.reset();
     this.counted = false;
     this.startAt = at;
-    audio.src = vault.media(`/m/music/${t.id}`);
+    const old = held;
+    held = canAhead() && ahead.id === t.id ? ahead.url : '';
+    if (held) ahead = {}; else dropAhead(); // 抓的不是這首就丟掉
+    audio.src = held || vault.media(`/m/music/${t.id}`);
+    if (old) URL.revokeObjectURL(old);
     this.wantPlay = !!autoplay;
     if (autoplay) {
       this.touched = true;
-      const p = audio.play();
-      if (p) p.catch((e) => { if (e.name !== 'AbortError') this.emit('blocked'); });
+      audio.play()?.catch((e) => { if (e.name === 'NotAllowedError') this.emit('blocked'); });
     }
     this.mediaSession();
     this.save();
@@ -97,13 +103,13 @@ export const player = {
 
   toggle() {
     if (!this.current) return;
+    if (audio.error && this.wantPlay && !audio.paused) { this.wantPlay = false; audio.pause(); return; } // 正在等家裡接上：按下去是「先不要播」
     if (!audio.src || audio.error) { this.load(true, this.startAt); return; }
     if (this.frozen) { this.frozen = false; audio.pause(); } // 卡住的要先停再播才會重新出聲
     if (audio.paused) {
       this.wantPlay = true;
       this.touched = true;
-      const p = audio.play();
-      if (p) p.catch((e) => { if (e.name !== 'AbortError') this.emit('blocked'); });
+      audio.play()?.catch((e) => { if (e.name === 'NotAllowedError') this.emit('blocked'); });
     } else { this.wantPlay = false; audio.pause(); }
   },
 
@@ -129,6 +135,12 @@ export const player = {
       if (this.manual > 0) this.manual--;
     }
     this.load(true);
+  },
+
+  // 這首播完會接哪一首。隨機播到最後一首時要重新洗牌，還不知道
+  get upcoming() {
+    if (this.repeat === 'one' || this.queue.length < 2) return null;
+    return this.queue[this.idx + 1] || (this.shuffle || this.from.loose ? null : this.queue[0]);
   },
 
   prev() {
@@ -274,6 +286,10 @@ let lastSave = 0;
 audio.addEventListener('timeupdate', () => {
   player.emit('time');
   if (!player.counted && player.current && audio.currentTime > Math.min(COUNT_SEC, (audio.duration || 60) / 2)) { player.counted = true; crate.played(player.current.id); }
+  if (audio.currentTime > 3) {
+    if (held && !blobOk) judge('1');
+    if (audio.duration - audio.currentTime < AHEAD) fetchAhead();
+  }
   const now = Date.now();
   if (now - lastSave > 5000) {
     lastSave = now;
@@ -281,25 +297,59 @@ audio.addEventListener('timeupdate', () => {
     player.positionState();
   }
 });
-// 載入失敗：多半是隧道換了網址或票過期。換新網址、新票，從原位置接著播；兩次都不行才說播不了
-audio.addEventListener('error', async () => {
-  if (!audio.src || !player.current) return;
-  const pos = audio.currentTime || 0;
-  const wasPlaying = player.wantPlay;
-  if (player.retries >= 2) {
-    player.emit('error');
-    return;
-  }
-  player.retries++;
-  const n = player.retries;
-  await vault.refreshOrigin();
-  vault.dropTicket();
-  try { await vault.ensureTicket(0); } catch { player.emit('error'); return; }
-  player.startAt = pos > 1 ? pos : player.startAt;
+// 先抓好的那份這台放不了：當場改成邊播邊抓，以後也不再試
+audio.addEventListener('error', (e) => {
+  if (!held || !player.current) return;
+  e.stopImmediatePropagation();
+  judge('0');
+  URL.revokeObjectURL(held);
+  held = '';
+  if (audio.currentTime > 1) player.startAt = audio.currentTime;
   audio.src = vault.media(`/m/music/${player.current.id}`);
-  if (wasPlaying) audio.play().catch(() => {});
-  player.retries = n;
+  if (player.wantPlay) audio.play()?.catch(() => {});
 });
+// 斷線、換網址、票過期：自己接回來，從原位置接著播
+const mend = mender(audio, {
+  path: () => (player.current ? `/m/music/${player.current.id}` : ''),
+  at: (sec) => { player.startAt = sec; },
+  want: () => player.wantPlay,
+  fail: () => player.emit('error'),
+});
+
+// 下一首整首先抓在記憶體裡。抓到一半斷線就等接上再抓；換了別首就丟掉
+let ahead = {}; // { id, url, ctl }
+let aheadAt = 0; // 剛才沒抓到：這個時間以前不要再要
+let held = '';  // 正在播的這首若是先抓好的，換歌時要還記憶體
+// 不是每個瀏覽器都放得了記憶體裡的歌（電腦上的 Safari 引擎就不行）。鎖著螢幕時出錯，歌可能就停了，
+// 所以第一次只在畫面亮著的時候試，成功過（'1'）鎖定時才用；不行（'0'）就不再抓
+const BLOB = 'mypocket.ahead';
+let blobOk = localStorage.getItem(BLOB) || '';
+const canAhead = () => blobOk === '1' || (!blobOk && !document.hidden);
+function judge(v) { blobOk = v; try { localStorage.setItem(BLOB, v); } catch { /* 空間滿 */ } }
+function dropAhead() {
+  ahead.ctl?.abort();
+  if (ahead.url) URL.revokeObjectURL(ahead.url);
+  ahead = {};
+}
+async function fetchAhead() {
+  const id = player.upcoming;
+  if (ahead.id === id || Date.now() < aheadAt || !canAhead()) return;
+  dropAhead();
+  if (!id || player.tracks.get(id)?.duration > LONG) return;
+  const me = ahead = { id, url: '', ctl: new AbortController() };
+  try {
+    await vault.ensureTicket(60e3);
+    const r = await fetch(vault.media(`/m/music/${id}`), { cache: 'no-store', signal: me.ctl.signal });
+    if (!r.ok) throw new Error(`${r.status}`);
+    const b = await r.blob();
+    if (ahead === me) me.url = URL.createObjectURL(b);
+  } catch {
+    if (ahead !== me) return; // 換了別首，自己取消的
+    await vault.settle();
+    aheadAt = Date.now() + 4000;
+    if (ahead === me) ahead = {}; // 等一下再抓
+  }
+}
 
 if (navigator.mediaSession) {
   const ms = navigator.mediaSession;

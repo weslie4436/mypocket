@@ -1,10 +1,10 @@
 // 首頁：像手機桌面，六顆圖示加名字，其他什麼都不放。圖示是自己畫的向量圖（icons.js）。
 // 點下去：那一顆放大化成下一頁（app.js 的換頁），粒子跟著變形。
-import { sfx } from './sfx.js?v=2612222207';
-import { $, go } from './ui.js?v=2612222207';
-import { player } from './player.js?v=2612222207';
-import { particles } from './particles.js?v=2612222207';
-import { APP } from './icons.js?v=2612222207';
+import { sfx } from './sfx.js?v=2612222259';
+import { $, go } from './ui.js?v=2612222259';
+import { player } from './player.js?v=2612222259';
+import { particles } from './particles.js?v=2612222259';
+import { APP } from './icons.js?v=2612222259';
 
 export const ITEMS = [['music', '音樂'], ['videos', '影片'], ['games', 'GBA'], ['books', '電子書'], ['base', '基地'], ['settings', '設定']];
 const COLS = 3;

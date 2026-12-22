@@ -2,18 +2,18 @@
 // - 唱片牆：左右翻，▶ 直接播這張；點中間那張翻到背面看曲目。往左第一張是「隨機聽」。
 // - 播放頁的封面也是一面牆：往左滑下一首、往右滑上一首。
 // - 每首歌右邊的 ⋯（或長按）：下一首播放、加到接下來、喜歡、加入歌單、看專輯、看歌手。
-import { sfx } from './sfx.js?v=2612222207';
-import { $, esc, fmtTime, toast, go, goBack, menu, sheet, askText, ask, onHold } from './ui.js?v=2612222207';
-import { vault } from './vault.js?v=2612222207';
-import { player } from './player.js?v=2612222207';
-import { crate, radio } from './crate.js?v=2612222207';
-import { library } from './library.js?v=2612222207';
-import { covers } from './covers.js?v=2612222207';
-import { coverflow } from './coverflow.js?v=2612222207';
-import { particles } from './particles.js?v=2612222207';
-import { parseLrc, rowAt } from './lyrics.js?v=2612222207';
-import { mountFx } from './fx.js?v=2612222207';
-import { ICON } from './icons.js?v=2612222207';
+import { sfx } from './sfx.js?v=2612222259';
+import { $, esc, fmtTime, toast, go, goBack, menu, sheet, askText, ask, onHold } from './ui.js?v=2612222259';
+import { vault } from './vault.js?v=2612222259';
+import { player } from './player.js?v=2612222259';
+import { crate, radio } from './crate.js?v=2612222259';
+import { library } from './library.js?v=2612222259';
+import { covers } from './covers.js?v=2612222259';
+import { coverflow } from './coverflow.js?v=2612222259';
+import { particles } from './particles.js?v=2612222259';
+import { parseLrc, rowAt } from './lyrics.js?v=2612222259';
+import { mountFx } from './fx.js?v=2612222259';
+import { ICON } from './icons.js?v=2612222259';
 
 const TABS = [['wall', '唱片', 'disc'], ['songs', '歌曲', 'tracks'], ['artists', '歌手', 'person'], ['find', '搜尋', 'search']];
 const SORTS = [['new', '最近加入'], ['top', '最常聽'], ['artist', '照歌手'], ['title', '照歌名']];
