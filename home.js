@@ -1,8 +1,8 @@
 // 首頁：全息投影台（設計稿 v5 改成手機直向）。左右滑換項目、點投影物進入；鍵盤 ←→ Enter、手把左右＋A 也行。
-import { sfx } from './sfx.js?v=2612201543';
-import { esc, toast, go, wait } from './ui.js?v=2612201543';
-import { player } from './player.js?v=2612201543';
-import { library } from './library.js?v=2612201543';
+import { sfx } from './sfx.js?v=2612221742';
+import { esc, toast, go, wait } from './ui.js?v=2612221742';
+import { player } from './player.js?v=2612221742';
+import { library } from './library.js?v=2612221742';
 
 export const ITEMS = [
   { id: 'gba', nm: 'GBA', code: 'GBA', art: 'gba-sp.png', dive: [50, 30],

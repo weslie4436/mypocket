@@ -451,6 +451,27 @@ button { background: none; border: 0; cursor: pointer; touch-action: manipulatio
 .rd-ln.c { color: var(--holo); opacity: .78; }
 .rd-hbar { position: absolute; width: 3px; background: var(--inv); }
 .rd-cbar { position: absolute; width: 2px; background: var(--holo); opacity: .45; }
+/* 書裡的圖：原書頁圖裁一塊。黑線白底的反白成深色底；照片、文字提到深淺顏色的（asis）照原色 */
+.rd-rule { position: absolute; height: 1px; background: var(--holo-line); }
+.rd-tr { position: absolute; border-bottom: 1px solid var(--holo-line); }
+.rd-tr.top { border-top: 1px solid var(--holo-line); }
+.rd-tr.hd { background: rgba(159,231,255,.1); }
+.rd-ln.th { color: var(--holo); }
+.rd-fig, .rd-view-in { overflow: hidden; background: #000; }
+.rd-fig { position: absolute; box-shadow: 0 0 0 1px var(--holo-line); }
+.rd-fig img, .rd-view-in img { position: absolute; max-width: none; pointer-events: none; filter: invert(1) hue-rotate(180deg); }
+.rd-fig.asis img, .rd-view.asis img { filter: brightness(.92); }
+.rd-zoom { position: absolute; width: 12px; height: 12px; opacity: .7; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239fe7ff' stroke-width='1.6'%3E%3Cpath d='M9.5 2H14v4.5M14 2 9 7M6.5 14H2V9.5M2 14l5-5'/%3E%3C/svg%3E") center/12px no-repeat; }
+.rd-fig.wait + .rd-zoom, .rd-fig.bad + .rd-zoom { visibility: hidden; }
+.rd-fig.wait::after, .rd-fig.bad::after { content: "圖讀取中…"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--holo-2); }
+.rd-fig.bad::after { content: "圖拿不到，點一下再試"; }
+.rd-fig.bad img { visibility: hidden; }
+.rd-view { position: absolute; inset: 0; z-index: 9; overflow: hidden; background: #000; animation: rdview 140ms ease-out; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.rd-view, .rd-view-in { touch-action: none; }
+.rd-view-in { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.rd-view .btn { position: absolute; right: 14px; bottom: calc(var(--sab) + 14px); background: rgba(4,8,11,.86); }
+@keyframes rdview { from { opacity: 0; } }
 /* 圖頁書 */
 .rd[data-kind="pages"] { background: #000; }
 .rd[data-kind="pages"] .rd-head { position: absolute; z-index: 3; left: 0; right: 0; top: var(--sat); margin: 0; padding: 0 16px;
