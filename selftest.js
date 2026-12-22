@@ -1,9 +1,10 @@
 // ?selftest：自動測音樂流程（清單、播放、換曲、循環三段、歌詞跟著換行）。
 // 靜音播放，不會吵；結果顯示在畫面上，也寫在 window.__selftest 給自動化讀。
-import { vault } from './vault.js?v=2612221742';
-import { player } from './player.js?v=2612221742';
-import { library } from './library.js?v=2612221742';
-import { parseLrc, rowAt } from './lyrics.js?v=2612221742';
+import { vault } from './vault.js?v=2612221916';
+import { player } from './player.js?v=2612221916';
+import { crate } from './crate.js?v=2612221916';
+import { library } from './library.js?v=2612221916';
+import { parseLrc, rowAt } from './lyrics.js?v=2612221916';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (fn, ms = 15000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await fn()) return true; await wait(100); } return false; };
@@ -16,7 +17,8 @@ export async function run() {
   const log = (ok, msg) => { out.push({ ok, msg }); box.innerHTML = `<b>自我檢查</b><br>${out.map((r) => `${r.ok ? '✓' : '✗'} ${r.msg}`).join('<br>')}`; };
   window.__selftest = { done: false, results: out };
   const a = player.audio;
-  const saved = { shuffle: player.shuffle, repeat: player.repeat, muted: a.muted };
+  const saved = { muted: a.muted, now: JSON.stringify(player.snapshot()) }; // 檢查完要還原成原本在聽的那首
+  crate.hold = true;
   try {
     log(!!vault.key, '有入口鑰匙');
     log(await vault.ping(), `家裡在線（${vault.origin ? new URL(vault.origin).host : '沒有位址'}）`);
@@ -30,7 +32,7 @@ export async function run() {
     player.setShuffle(false);
     player.repeat = 'all';
     const ids = tracks.slice(0, 3).map((t) => t.id);
-    player.playList(ids, ids[0]);
+    player.start({ ids, id: ids[0], shuffle: false });
     log(await until(() => !a.paused && a.currentTime > 0.2), `第一首開始播（${player.current?.title}）`);
     // 換曲：跳到快結尾，等 ended 自己換到下一首
     a.currentTime = Math.max(0, a.duration - 1.2);
@@ -82,8 +84,9 @@ export async function run() {
   } finally {
     a.pause();
     a.muted = saved.muted;
-    player.shuffle = saved.shuffle;
-    player.repeat = saved.repeat;
+    crate.hold = false;
+    player.restore(JSON.parse(saved.now));
+    if (player.current) player.load(false, player.startAt); else player.emit('track');
     const fails = out.filter((r) => !r.ok).length;
     log(fails === 0, fails ? `${fails} 項沒過` : '全部通過');
     window.__selftest.done = true;

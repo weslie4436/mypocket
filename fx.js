@@ -1,9 +1,9 @@
 // 播放頁的全息干擾：照家裡算好的節拍資料擾動（server/beats.py）。不碰 <audio> 的聲音路徑。
 // 第二版：每一拍都有反應（封面彈一下、干擾塊閃過），重拍再加撕裂、紅青分色和文字錯位。
 // 畫在一張疊在最上面的 canvas（雜訊、干擾塊）＋封面自己的 transform；文字只在重拍那 160ms 動。
-import { vault } from './vault.js?v=2612221742';
+// 節拍讀 beat.js（和背景粒子同一份）。
+import { beat } from './beat.js?v=2612221916';
 
-const cache = new Map();   // 曲目 id → { fps, level, beats }
 const HIT_MS = 160;        // 重拍的撕裂持續多久
 const GAP_MS = 340;        // 兩次撕裂至少隔多久（每秒不超過三下，不刺眼）
 const STRONG = 0.4;        // 多強的鼓點才撕畫面
@@ -11,24 +11,16 @@ const PULSE_GAP = 110;     // 一般拍點的最小間隔
 const DECAY = 120;         // 拍點餘波的衰減時間（ms）
 const CYAN = '90,225,255', PINK = '255,60,140', WHITE = '225,250,255';
 
-async function load(id) {
-  if (cache.has(id)) return cache.get(id);
-  const d = await vault.api(`/api/music/beat/${id}`, { timeout: 60000 });
-  const data = { fps: d.fps, level: Uint8Array.from(atob(d.level), (c) => c.charCodeAt(0)), beats: d.beats };
-  cache.set(id, data);
-  return data;
-}
-
 const rand = (a, b) => a + Math.random() * (b - a);
 
-export function mountFx(root, audio) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return { track() {}, state() {}, destroy() {} };
+export function mountFx(root) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return { track() {}, state() {}, still() {}, destroy() {} };
   root.insertAdjacentHTML('beforeend', '<div class="fx" aria-hidden="true"><i class="fx-band"></i><canvas class="fx-cv"></canvas></div>');
   const fx = root.lastElementChild;
   const cv = fx.querySelector('canvas');
   const ctx = cv.getContext('2d');
-  let data = null, id = null, raf = 0, playing = false, level = -1;
-  let lastHit = 0, hitEnd = 0, restut = 0, lastPulse = 0, next = 0, prevT = 0;
+  let raf = 0, playing = false, level = -1, still = false;
+  let lastHit = 0, hitEnd = 0, restut = 0, lastPulse = 0;
   let env = 0, kSm = 0, lastNow = 0, power = 0;
   let W = 0, H = 0, cover = null, ghosts = [], tears = [], slabs = [];
 
@@ -116,23 +108,9 @@ export function mountFx(root, audio) {
     lastNow = now;
     if (hitEnd && now > hitEnd) calm();
     else if (restut && now > restut) { restut = 0; tear(power); for (const s of slabs) s.x += rand(-40, 40); }
-    let k = 0;
-    if (data) {
-      const t = audio.currentTime;
-      k = (data.level[Math.floor(t * data.fps)] || 0) / 255;
-      setLevel(k);
-      if (t < prevT || t - prevT > 1) { // 拖進度、換頁回來：重新對位置
-        next = data.beats.findIndex((b) => b[0] >= t);
-        if (next < 0) next = data.beats.length;
-      }
-      prevT = t;
-      while (next < data.beats.length && data.beats[next][0] <= t) {
-        const p = data.beats[next++][1];
-        if (t - data.beats[next - 1][0] > 0.25) continue; // 落後太多的不補打
-        if (now - lastPulse >= PULSE_GAP) pulse(p, now);
-        if (p >= STRONG && now - lastHit >= GAP_MS) hit(p, now);
-      }
-    }
+    beat.update(now);
+    const k = beat.level;
+    setLevel(k);
     env *= Math.exp(-dt / DECAY);
     kSm += (k - kSm) * Math.min(1, dt / 90);
     coverFx();
@@ -145,20 +123,30 @@ export function mountFx(root, audio) {
     if (!on && raf) { cancelAnimationFrame(raf); raf = 0; env = 0; calm(); setLevel(0); coverFx(); ctx.clearRect(0, 0, W, H); }
   }
   document.addEventListener('visibilitychange', run);
+  const offBeat = beat.on((p, now) => {
+    if (!raf || still) return;
+    if (now - lastPulse >= PULSE_GAP) pulse(p, now);
+    if (p >= STRONG && now - lastHit >= GAP_MS) hit(p, now);
+  });
+  function strip() { if (cover) { cover.innerHTML = ''; cover.style.transform = ''; } }
 
   return {
-    track(t, el) {
-      id = t.id; data = null; next = 0; prevT = Infinity; env = 0; calm(); setLevel(0);
+    // 效果掛在中間那張封面上；換歌就搬過去
+    track(el) {
+      env = 0; calm(); setLevel(0); still = false;
+      if (el !== cover) strip();
       cover = el;
-      if (t.coverId) cover.innerHTML = `<i class="ghost g1"></i><i class="ghost g2"></i>${'<i class="tear"></i>'.repeat(5)}`;
+      if (!cover) { ghosts = []; tears = []; return; }
+      cover.innerHTML = `<i class="ghost g1"></i><i class="ghost g2"></i>${'<i class="tear"></i>'.repeat(5)}`;
       ghosts = [...cover.querySelectorAll('.ghost')];
       tears = [...cover.querySelectorAll('.tear')];
       coverFx();
       measure();
-      load(t.id).then((d) => { if (id === t.id) data = d; }).catch(() => {}); // 家裡算不出來：只剩掃描帶
     },
+    // 正在翻唱片：先不要抖
+    still(on) { if (still === on) return; still = on; if (on) { env = 0; calm(); coverFx(); } },
     state(on) { playing = on; run(); },
-    destroy() { playing = false; run(); ro.disconnect(); document.removeEventListener('visibilitychange', run); },
-    get debug() { return { env, k: kSm, slabs: slabs.length, hit: !!hitEnd, beats: data ? data.beats.length : -1, next }; },
+    destroy() { playing = false; run(); strip(); offBeat(); ro.disconnect(); document.removeEventListener('visibilitychange', run); },
+    get debug() { return { env, k: kSm, slabs: slabs.length, hit: !!hitEnd, beats: beat.count }; },
   };
 }

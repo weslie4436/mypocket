@@ -26,6 +26,7 @@ export const vault = {
   origin: (window.VAULT_ORIGIN || '').replace(/\/$/, ''),
   online: null, // null＝還不知道
   lastError: '',
+  fails: 0,     // 連續幾次問不到。一次太慢不算離線，連兩次才算
 
   onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   _emit() { listeners.forEach((fn) => { try { fn(this); } catch (e) { console.error(e); } }); },
@@ -87,15 +88,22 @@ export const vault = {
         break;
       } catch (e) {
         if (attempt === 0 && await this.refreshOrigin()) continue;
-        this._setOnline(false, e.name === 'AbortError' ? '家裡回應太慢' : '連不到家裡');
+        this.check(); // 在不在家由最輕的那個端點說了算：某個請求慢，不等於離線
         throw new Error(e.name === 'AbortError' ? '家裡回應太慢，請再試一次' : '連不到家裡');
       }
     }
+    this.fails = 0;
     this._setOnline(true);
     if (raw) return res;
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw Object.assign(new Error(data.error || `家裡回應錯誤（${res.status}）`), { status: res.status, data });
     return data;
+  },
+
+  // 有請求失敗時問一次「在不在」；同時只問一個
+  check() {
+    this.checking ??= this.ping().finally(() => { this.checking = null; });
+    return this.checking;
   },
 
   async ping() {
@@ -105,11 +113,13 @@ export const vault = {
       const res = await this._fetch('/api/public', {}, 10000);
       const ok = res.ok && (await res.json()).app === 'mypocket';
       if (!ok) throw new Error('bad');
+      this.fails = 0;
       this._setOnline(true);
       return true;
     } catch {
       if (await this.refreshOrigin()) return this.ping();
-      this._setOnline(false, '連不到家裡');
+      if (++this.fails >= 2 || this.online == null) this._setOnline(false, '連不到家裡');
+      else setTimeout(() => this.check(), 1500); // 連兩次問不到才算離線
       return false;
     }
   },

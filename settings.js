@@ -1,71 +1,80 @@
-// 設定：連線、鑰匙、音效、加到主畫面的做法、測試工具、授權。
-import { sfx } from './sfx.js?v=2612221742';
-import { esc, toast } from './ui.js?v=2612221742';
-import { vault } from './vault.js?v=2612221742';
-import { library } from './library.js?v=2612221742';
+// 設定：操作（哪一手拿、動態背景）、聲音、連線、進階（鑰匙、加到主畫面、自我檢查、版本）。
+import { sfx } from './sfx.js?v=2612221916';
+import { esc, toast, hashParams } from './ui.js?v=2612221916';
+import { vault } from './vault.js?v=2612221916';
+import { library } from './library.js?v=2612221916';
+import { particles, LEVELS } from './particles.js?v=2612221916';
 
-const VERSION = '2026.12.16';
-const mask = (k) => (k ? `${k.slice(0, 4)}••••（已記在這台）` : '還沒有');
+const HANDS = [['left', '左手'], ['right', '右手']];
+const hand = () => (localStorage.getItem('mypocket.hand') === 'right' ? 'right' : 'left');
+// 版本＝這支程式自己網址上的版號（上線時由 tools/bump_door.py 寫入的時間）
+const VERSION = (new URL(import.meta.url).searchParams.get('v') || '').replace(/^(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)$/, '20$1.$2.$3 $4:$5');
+const seg = (id, name, list, now) => `<div class="st-row"><span>${name}</span><div class="seg" id="${id}" role="group" aria-label="${name}">${list.map(([v, label]) =>
+  `<button type="button" data-v="${v}" aria-pressed="${v === now}">${label}</button>`).join('')}</div></div>`;
 
 export function mount(el) {
-  el.innerHTML = '<div class="scroll"><div class="st-list" id="sl"></div></div>';
+  el.innerHTML = '<div class="scroll st-scroll"><div class="st-list" id="sl"></div></div>';
   const box = el.querySelector('#sl');
+  let open = !vault.key; // 還沒有鑰匙：直接打開進階，貼上就能用
+  let busy = false;
   function render() {
-    const host = vault.origin ? new URL(vault.origin).host : '還不知道';
-    const homeKey = localStorage.getItem('smarthome.key') || '';
-    const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+    const typed = box.querySelector('#kin')?.value || '';
+    const state = busy ? '連線中…' : !vault.key ? '還沒有鑰匙' : vault.online == null ? '確認中…' : vault.online ? '在線' : '連不到';
+    const mark = (k) => (k ? '已記在這台' : '還沒有');
     box.innerHTML = `
-    <section class="st panel"><h3>連線 <span class="code">LINK</span></h3>
-      <div class="kv"><span>家裡</span><span>${vault.online == null ? '確認中' : vault.online ? '在線' : esc(vault.lastError || '離線')}</span></div>
-      <div class="kv"><span>位址</span><span class="mono">${esc(host)}</span></div>
-      <div class="kv"><span>曲庫</span><span>${library.music ? `${library.music.tracks.length} 首` : '—'}</span></div>
-      <div class="kv"><span>遊戲庫</span><span>${library.games ? `${library.games.games.length} 款` : '—'}</span></div>
-      <div class="kv"><span>書庫</span><span>${library.books ? `${library.books.books.length} 本` : '—'}</span></div>
-      <div class="kv"><span>影片</span><span>${library.videos ? `${library.videos.videos.filter((v) => v.ready).length} 部` : '—'}</span></div>
-      <div class="kv"><span>這次開啟方式</span><span>${standalone ? '主畫面網頁 App' : '瀏覽器分頁'}</span></div>
-      <div class="row2"><button class="btn small" id="relink" type="button">重新連線</button></div>
-      <p class="dim" style="margin-top:8px">家裡的電腦關機或睡眠時連不到。位址會自己更新，不用管。</p>
+    <section class="st"><h3>操作</h3>
+      ${seg('hand', '拿手機的手', HANDS, hand())}
+      ${seg('sky', '動態背景', LEVELS, particles.level)}
     </section>
-    <section class="st panel"><h3>入口鑰匙 <span class="code">KEY</span></h3>
-      <div class="kv"><span>口袋</span><span>${esc(mask(vault.key))}</span></div>
-      <div class="kv"><span>基地</span><span>${esc(mask(homeKey))}</span></div>
-      <input class="search" id="kin" type="text" placeholder="貼上新的口袋鑰匙" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:10px">
-      <div class="row2"><button class="btn small primary" id="ksave" type="button">換上</button><button class="btn small" id="kclear" type="button">清掉這台的鑰匙</button></div>
-      <p class="dim" style="margin-top:8px">鑰匙在家裡電腦的 <span class="mono">F:\\MyPocket\\door.local.txt</span>。用那裡的網址打開一次就會記住。</p>
+    <section class="st"><h3>聲音</h3>
+      <button class="st-row switch" id="snd" role="switch" aria-checked="${sfx.enabled}" type="button"><span>介面提示音</span><i></i></button>
     </section>
-    <section class="st panel"><h3>音效 <span class="code">SFX</span></h3>
-      <button class="switch" id="snd" role="switch" aria-checked="${sfx.enabled}" type="button"><span>選單提示音</span><i></i></button>
-      <p class="dim">提示音不會打斷正在播的音樂。</p>
+    <section class="st"><h3>連線</h3>
+      <div class="st-row"><span>家裡的電腦<small class="${vault.online === false || !vault.key ? 'bad' : ''}">${state}</small></span><button class="btn small" id="relink" type="button"${busy ? ' disabled' : ''}>重新連線</button></div>
     </section>
-    <section class="st panel"><h3>加到主畫面 <span class="code">HOME</span></h3>
-      <ol><li>用 Safari 打開口袋（網址要帶鑰匙）。</li><li>點分享按鈕，選「加入主畫面」。</li>
-      <li>建議<b>關掉「以網頁 App 開啟」</b>再按「加入」：這樣圖示會開 Safari 分頁，鎖定手機時音樂最穩。</li></ol>
-      <p class="dim" style="margin-top:6px">哪一種開法鎖定後能一直播，要用「背景播放測試」實際測過才定。</p>
-    </section>
-    <section class="st panel"><h3>流量 <span class="code">DATA</span></h3>
-      <p class="dim">用行動網路聽歌，一首大約 8 MB；一款遊戲 4～32 MB（第一次開會下載，之後存在手機裡）。</p>
-    </section>
-    <section class="st panel"><h3>測試工具 <span class="code">TEST</span></h3>
-      <div class="row2"><a class="btn small" href="bgtest.html" id="bgt">背景播放測試</a><a class="btn small" href="./?selftest" id="stt">自我檢查</a></div>
-    </section>
-    <section class="st panel"><h3>關於 <span class="code">ABOUT</span></h3>
-      <div class="kv"><span>版本</span><span class="mono">${VERSION}</span></div>
-      <p class="dim">歌、遊戲、封面都放在家裡，這個網頁只是門面。GBA 模擬器：EmulatorJS（GPL-3.0）＋ mGBA（MPL-2.0），授權檔在 <a href="ejs/README.md">ejs/</a>。</p>
-    </section>`;
-    box.querySelector('#relink').onclick = async () => { sfx.select(); await vault.refreshOrigin(); const ok = await vault.ping(); toast(ok ? '家裡在線' : '連不到家裡', !ok); if (ok) { ['music', 'games', 'books', 'videos'].forEach((k) => library.load(k)); } render(); };
-    box.querySelector('#ksave').onclick = () => {
+    <details class="st"${open ? ' open' : ''}><summary>進階</summary>
+      <h4>鑰匙</h4>
+      <div class="kv"><span>口袋</span><span>${mark(vault.key)}</span></div>
+      <div class="kv"><span>基地</span><span>${mark(localStorage.getItem('smarthome.key'))}</span></div>
+      <div class="st-key"><input class="search" id="kin" type="text" placeholder="貼上新的口袋鑰匙" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(typed)}"><button class="btn small primary" id="ksave" type="button">換上</button></div>
+      <p>鑰匙在家裡電腦的 <span class="mono">F:\\MyPocket\\door.local.txt</span>。用那裡的網址打開一次就會記住。</p>
+      <h4>加到主畫面</h4>
+      <p>用 Safari 打開帶鑰匙的網址，點分享、選「加入主畫面」。把「以網頁 App 開啟」關掉，鎖定手機時音樂最穩。</p>
+      <h4>自我檢查</h4>
+      <p>靜音跑一遍播放、換歌、歌詞、封面，約一分鐘。</p>
+      <a class="btn small" id="stt" href="./?selftest">開始檢查</a>
+      <h4>關於</h4>
+      <div class="kv"><span>版本</span><span class="mono">${VERSION || '開發中'}</span></div>
+      <p>GBA 模擬器：EmulatorJS（GPL-3.0）＋ mGBA（MPL-2.0），<a href="ejs/README.md">授權檔</a>。</p>
+    </details>`;
+    const on = (id, fn) => { box.querySelector(id).onclick = fn; };
+    box.querySelectorAll('#hand button').forEach((b) => { b.onclick = () => { localStorage.setItem('mypocket.hand', b.dataset.v); window.dispatchEvent(new Event('mypocket:hand')); sfx.select(); render(); }; });
+    box.querySelectorAll('#sky button').forEach((b) => { b.onclick = () => { particles.setLevel(b.dataset.v); sfx.select(); render(); }; });
+    on('#snd', () => { sfx.setEnabled(!sfx.enabled); render(); });
+    on('#relink', async () => {
+      sfx.select();
+      busy = true; render();
+      await vault.refreshOrigin();
+      const ok = await vault.ping();
+      busy = false; render();
+      toast(ok ? '家裡在線' : '連不到，家裡的電腦可能關機了', !ok);
+      if (ok) reload();
+    });
+    on('#ksave', () => {
       const k = box.querySelector('#kin').value.trim();
       if (k.length < 16) { toast('鑰匙看起來不對', true); return; }
-      vault.setKey(k); sfx.done?.(); toast('已換上新鑰匙'); ['music', 'games', 'books', 'videos'].forEach((k) => library.load(k)); render();
-    };
-    box.querySelector('#kclear').onclick = () => { vault.setKey(''); toast('已清掉這台的鑰匙'); render(); };
-    box.querySelector('#snd').onclick = () => { sfx.setEnabled(!sfx.enabled); render(); };
-    // 帶著網址上的鑰匙過去（主畫面網頁 App 的儲存和 Safari 分開）
-    const h = new URLSearchParams(location.hash.slice(1));
-    if (h.get('k')) box.querySelector('#bgt').href = `bgtest.html#k=${encodeURIComponent(h.get('k'))}`;
-    if (h.get('k')) box.querySelector('#stt').href = `./?selftest#k=${encodeURIComponent(h.get('k'))}`;
+      box.querySelector('#kin').value = '';
+      vault.setKey(k);
+      sfx.select(); toast('已換上新鑰匙');
+      reload(); render();
+    });
+    box.querySelector('details').ontoggle = (e) => { open = e.target.open; };
+    // 網址上有鑰匙就帶著走（主畫面網頁 App 的儲存和 Safari 分開）
+    const k = hashParams().get('k');
+    if (k) box.querySelector('#stt').href = `./?selftest#k=${encodeURIComponent(k)}`;
   }
+  const reload = () => ['music', 'games', 'books', 'videos'].forEach((k) => library.load(k));
   render();
-  const off = vault.onChange(render);
-  return off;
+  particles.scene('dust', () => ({ gain: 0.8, tint: 0.1 }));
+  return vault.onChange(render);
 }

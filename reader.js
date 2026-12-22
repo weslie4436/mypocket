@@ -3,22 +3,26 @@
 // 文字書：一段一行的文字，在這台即時排版，規則照掌機 booktext.c（見下面 textReader 上方的說明）。
 //   一行一行自己斷、自己分頁，只畫目前這一頁。舊頁先收、新頁再推進來（兩頁不疊）。
 //   讀到哪記「第幾個字」：換字級、轉橫拿都不會跑掉。頁首左＝所在章、右＝頁數；底部細線兼進度。
-// 圖頁書（漫畫）：右翻書點左邊／往右滑＝下一頁（和 FamiBook 一樣），新頁從翻的方向滑進來。
+// 圖頁書（漫畫）：右翻書往右滑＝下一頁，新頁從翻的方向滑進來。
 //   整頁：整頁縮進螢幕。半頁：填滿螢幕，分兩段看（直拿時是左右兩半、右翻書右半先；橫拿時上下兩半）。
-// 點中間叫出控制列：書架、目錄（文字書）、字級／顯示方式、跳頁。
-import { sfx } from './sfx.js?v=2612221742';
-import { esc, toast, go, hashParams, wait } from './ui.js?v=2612221742';
-import { vault } from './vault.js?v=2612221742';
-import { library } from './library.js?v=2612221742';
-import { progress } from './progress.js?v=2612221742';
+// 手勢（單手拿也按得到）：點下半部哪裡都是下一頁；往回滑＝上一頁；點上半部叫出工具列（在下面：跳頁、返回、目錄、字級／顯示方式）。
+import { sfx } from './sfx.js?v=2612221916';
+import { esc, toast, goBack, hashParams, wait } from './ui.js?v=2612221916';
+import { ICON } from './icons.js?v=2612221916';
+import { particles } from './particles.js?v=2612221916';
+import { vault } from './vault.js?v=2612221916';
+import { library } from './library.js?v=2612221916';
+import { progress } from './progress.js?v=2612221916';
 
 const SIZES = [17, 19, 22];
 const SIZE_NAMES = ['小', '中', '大'];
 const SIZE_STORE = 'mypocket.readSize';
 const MODE_STORE = 'mypocket.readMode';
+const HINT_STORE = 'mypocket.readHint';
 
 export function mount(el) {
   el.innerHTML = '<div class="rd"><div class="empty">打開書…</div></div>';
+  particles.scene('dust', () => ({ gain: 0 })); // 看書的時候背景不動
   let cleanup = () => {};
   let dead = false;
   (async () => {
@@ -29,13 +33,17 @@ export function mount(el) {
     if (!b) {
       el.innerHTML = `<div class="rd"><div class="empty">${library.error.books ? esc(library.error.books) : '找不到這本書'}<br><br>
         <button class="btn" type="button" id="rdx">回書架</button></div></div>`;
-      el.querySelector('#rdx').onclick = () => go('books');
+      el.querySelector('#rdx').onclick = () => goBack('books');
       return;
     }
     try { await vault.ensureTicket(); } catch { /* 下面載入時會報錯 */ }
     if (dead) return;
     cleanup = b.type === 'text' ? await textReader(el, b) : pageReader(el, b);
-  })().catch((e) => { el.innerHTML = `<div class="rd"><div class="empty">${esc(e.message)}</div></div>`; });
+  })().catch((e) => {
+    if (dead) return;
+    el.innerHTML = `<div class="rd"><div class="empty">${esc(e.message)}<br><br><button class="btn" type="button" id="rdx">回書架</button></div></div>`;
+    el.querySelector('#rdx').onclick = () => goBack('books');
+  });
   return () => { dead = true; cleanup(); };
 }
 
@@ -45,33 +53,33 @@ function frame(el, b, kind) {
     <div class="rd-head"><span class="rd-ch" id="rch"></span><span class="rd-pg" id="rpg"></span></div>
     <div class="rd-body" id="rbody"></div>
     <div class="rd-foot"><i id="rprog"></i></div>
-    <div class="rd-top" id="rtop" hidden>
-      <button class="back" id="rback" type="button"><i></i>書架</button>
-      <b class="rd-title">${esc(b.title)}</b>
-    </div>
     <div class="rd-panel" id="rpanel" hidden>
-      <div class="rd-row" id="ropts"></div>
+      <b class="rd-title">${esc(b.title)}</b>
       <div class="rd-row rd-jump"><input class="range" type="range" id="rjump" min="1" max="1" value="1" aria-label="跳到第幾頁"><span id="rjl" class="mono"></span></div>
+      <div class="rd-row rd-acts"><button class="btn sq" id="rback" type="button" aria-label="回書架">${ICON.back}</button><div class="rd-opts" id="ropts"></div></div>
     </div>
     <div class="rd-toc" id="rtoc" hidden></div>
   </div>`;
   const $ = (id) => el.querySelector(`#${id}`);
   const panel = $('rpanel');
-  const top = $('rtop');
   const ctl = {
     $,
     shown: false,
     toggle(force) {
       this.shown = force ?? !this.shown;
-      panel.hidden = top.hidden = !this.shown;
+      panel.hidden = !this.shown;
       if (this.shown) sfx.select();
     },
   };
-  $('rback').onclick = () => { sfx.back(); go('books'); };
+  $('rback').onclick = () => { sfx.back(); goBack('books'); };
+  if (!localStorage.getItem(HINT_STORE)) { // 第一次打開書才說一次
+    localStorage.setItem(HINT_STORE, '1');
+    toast('點下半部翻頁，點上半部叫出工具列');
+  }
   return ctl;
 }
 
-// 手勢：點左／中／右三區，或左右滑。回呼 tap(where, e, x) where＝'L'|'C'|'R'、x＝點在橫向的幾成，swipe(dir) dir＝-1 往左滑、1 往右滑
+// 手勢：點上半／下半，或左右滑。回呼 tap(下半部嗎, e, x) x＝點在橫向的幾成，swipe(dir) dir＝-1 往左滑、1 往右滑
 function gestures(area, { tap, swipe }) {
   let sx = 0, sy = 0, t0 = 0, id = null;
   const down = (e) => { if (id !== null) return; id = e.pointerId; sx = e.clientX; sy = e.clientY; t0 = Date.now(); };
@@ -82,8 +90,7 @@ function gestures(area, { tap, swipe }) {
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3 && dt < 800) { swipe(dx < 0 ? -1 : 1); return; }
     if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && dt < 500) {
       const r = area.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.width;
-      tap(x < 0.3 ? 'L' : x > 0.7 ? 'R' : 'C', e, x);
+      tap((e.clientY - r.top) / r.height > 0.42, e, (e.clientX - r.left) / r.width);
     }
   };
   const cancel = () => { id = null; };
@@ -735,7 +742,7 @@ async function textReader(el, b) {
     paint();
   }
 
-  // 控制列：書架、目錄、字級
+  // 工具列：目錄、字級
   $('ropts').innerHTML = `<button class="btn small" id="rtocb" type="button">目錄</button>
     <div class="rd-seg" role="group" aria-label="字級">${SIZE_NAMES.map((n, k) => `<button class="chip" data-s="${k}" type="button">${n}</button>`).join('')}</div>
     ${hasFont ? '' : '<span class="rd-note">字型沒拿到，先用系統字</span>'}`;
@@ -757,15 +764,15 @@ async function textReader(el, b) {
   };
 
   const offG = gestures(body, {
-    tap: (w, e, x) => {
+    tap: (low, e, x) => {
       if (ctl.shown) { ctl.toggle(false); return; }
       const d = e.target.closest?.('.rd-fig');
-      if (d && x > 0.16 && x < 0.84) { // 點到圖就放大；最外緣照樣翻頁，拇指翻頁的習慣不會被圖打斷
+      if (d && (!low || (x > 0.16 && x < 0.84))) { // 點到圖就放大；下半部的最外緣照樣翻頁，拇指翻頁的習慣不會被圖打斷
         const L = lines[+d.dataset.i];
         if (d.classList.contains('bad')) retryFig(d, L); else openFig(L, { x: e.clientX, y: e.clientY, box: d.getBoundingClientRect() });
         return;
       }
-      if (w === 'C') ctl.toggle(); else turn(page + (w === 'R' ? 1 : -1), w === 'R' ? 1 : -1);
+      if (low) turn(page + 1, 1); else ctl.toggle();
     },
     swipe: (d) => turn(page - d, -d),
   });
@@ -773,7 +780,7 @@ async function textReader(el, b) {
     if (e.target.closest('input')) return;
     if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); turn(page + 1, 1); }
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); turn(page - 1, -1); }
-    else if (e.key === 'Escape') { if (closeFig) closeFig(); else if (!toc.hidden) toc.hidden = true; else { sfx.back(); go('books'); } e.stopImmediatePropagation(); }
+    else if (e.key === 'Escape') { if (closeFig) closeFig(); else if (!toc.hidden) toc.hidden = true; else { sfx.back(); goBack('books'); } e.stopImmediatePropagation(); }
   };
   document.addEventListener('keydown', onKey, true);
   let rt, lastW = 0, lastH = 0;
@@ -785,7 +792,6 @@ async function textReader(el, b) {
       relayout();
     }, 150);
   };
-  // 看的是書頁那塊本身：收起／叫出控制器時視窗大小不變，只有這塊變高變矮
   const ro = new ResizeObserver(onResize);
   ro.observe(body);
   lastW = body.clientWidth; lastH = body.clientHeight;
@@ -914,8 +920,7 @@ function pageReader(el, b) {
   function next() { if (geo && part < geo.n - 1) { part++; place(img, geo, part, true); sfx.move(); } else show(leaf + 1, 1); }
   function prev() { if (geo && part > 0) { part--; place(img, geo, part, true); sfx.move(); } else show(leaf - 1, -1, true); }
 
-  $('ropts').innerHTML = `<div class="rd-seg" role="group" aria-label="顯示方式"><button class="chip" data-m="fit" type="button">整頁</button><button class="chip" data-m="half" type="button">半頁</button></div>
-    <span class="rd-note">${rtl ? '右翻書：點左邊下一頁' : '點右邊下一頁'}</span>`;
+  $('ropts').innerHTML = `<div class="rd-seg" role="group" aria-label="顯示方式"><button class="chip" data-m="fit" type="button">整頁</button><button class="chip" data-m="half" type="button">半頁</button></div>`;
   const segs = [...el.querySelectorAll('.rd-seg .chip')];
   const markMode = () => segs.forEach((s) => s.classList.toggle('on', s.dataset.m === mode));
   markMode();
@@ -924,9 +929,8 @@ function pageReader(el, b) {
   $('rjump').oninput = () => { $('rjl').textContent = `${$('rjump').value}／${N}`; };
   $('rjump').onchange = () => show(+$('rjump').value - 1);
 
-  const fwd = rtl ? 'L' : 'R';
   const offG = gestures(body, {
-    tap: (w) => { if (ctl.shown && w !== 'C') { ctl.toggle(false); return; } if (w === 'C') ctl.toggle(); else if (w === fwd) next(); else prev(); },
+    tap: (low) => { if (ctl.shown) ctl.toggle(false); else if (low) next(); else ctl.toggle(); },
     swipe: (d) => { if ((rtl && d > 0) || (!rtl && d < 0)) next(); else prev(); },
   });
   const onKey = (e) => {
@@ -935,7 +939,7 @@ function pageReader(el, b) {
     const prevKey = rtl ? 'ArrowRight' : 'ArrowLeft';
     if (e.key === nextKey || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); next(); }
     else if (e.key === prevKey || e.key === 'PageUp') { e.preventDefault(); prev(); }
-    else if (e.key === 'Escape') { sfx.back(); go('books'); e.stopImmediatePropagation(); }
+    else if (e.key === 'Escape') { sfx.back(); goBack('books'); e.stopImmediatePropagation(); }
   };
   document.addEventListener('keydown', onKey, true);
   let rt;

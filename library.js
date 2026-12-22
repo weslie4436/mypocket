@@ -1,5 +1,5 @@
 // 曲庫、遊戲庫、書庫、片庫：先用這台裝置上的快取馬上畫出來，再向家裡要新的（version 沒變就不動）。
-import { vault } from './vault.js?v=2612221742';
+import { vault } from './vault.js?v=2612221916';
 
 const listeners = new Set();
 function cached(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } }
@@ -16,12 +16,15 @@ export const library = {
   on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   emit(kind) { listeners.forEach((fn) => { try { fn(kind); } catch (e) { console.error(e); } }); },
 
-  async load(kind) {
+  // again：家裡說「正在重掃資料夾」（checking）時，過一下再問一次，新放進去的才看得到
+  async load(kind, again = false) {
     if (!vault.key || this.loading[kind]) return;
     this.loading[kind] = true;
     try {
       const d = await vault.api(`/api/${kind}/index`);
       const old = this[kind];
+      if (d.checking && !again) setTimeout(() => this.load(kind, true), 9000);
+      delete d.checking;
       this.error[kind] = '';
       // 遊戲的存檔時間每次都可能變，所以遊戲每次都更新；音樂看 version
       if (kind === 'games' || !old || old.version !== d.version) {

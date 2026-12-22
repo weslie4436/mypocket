@@ -1,191 +1,175 @@
-// 影片：串流平台式（照掌機設計稿 menu-v5-projector.html #video、F:\RG35XXSP\cairn\media.md）。
-// 上方大預覽（選到的那部：來源、解析度、長度、看到哪），下方分列「繼續觀看／MV／影片」，點一下選、再點一下播。
-// 播放器（#v=watch&w=<id>）蓋滿整個畫面：上方片名，下方進度與剩餘時間；2.5 秒沒碰自動藏起來。
-// 點畫面叫出／藏起控制；兩側點兩下倒轉／快轉 10 秒；字幕可換；離開記住看到哪，回清單時排到「繼續觀看」第一個。
-import { sfx } from './sfx.js?v=2612221742';
-import { esc, toast, go, hashParams, fmtTime } from './ui.js?v=2612221742';
-import { vault } from './vault.js?v=2612221742';
-import { library } from './library.js?v=2612221742';
-import { progress } from './progress.js?v=2612221742';
-import { player } from './player.js?v=2612221742';
+// 影片：串流平台式，大預覽＋分列。點哪部就從上次看到的地方播。
+// 播放器（#v=watch&w=<id>）蓋滿整個畫面，控制全在下緣：返回、退 10 秒、播放、進 10 秒、更多（字幕、從頭、全螢幕）。
+// 點畫面叫出／藏起控制；兩側點兩下倒轉／快轉 10 秒；MV 播完自動接下一部；離開記住看到哪。
+import { sfx } from './sfx.js?v=2612221916';
+import { esc, toast, go, goBack, fmtTime, menu, clamp } from './ui.js?v=2612221916';
+import { vault } from './vault.js?v=2612221916';
+import { library } from './library.js?v=2612221916';
+import { progress } from './progress.js?v=2612221916';
+import { player } from './player.js?v=2612221916';
+import { covers } from './covers.js?v=2612221916';
+import { particles } from './particles.js?v=2612221916';
+import { ICON } from './icons.js?v=2612221916';
 
 const SUB_STORE = 'mypocket.subLang';
-const ui = { id: localStorage.getItem('mypocket.lastVideo') || '', scroll: 0 };
-const res = (v) => (v.h >= 1000 ? '1080p' : v.h >= 700 ? '720p' : v.h ? `${v.h}p` : '');
+const LAST = 'mypocket.lastVideo';
+const CHAIN = 'MV'; // 這一類播完自動接下一部
+const ui = { scroll: 0, x: {} };
 const watched = (v) => { const p = progress.get('video', v.id); return p && p.pos > 5 && !p.done ? p.pos : 0; };
+const seenAt = (v) => progress.get('video', v.id)?.at || 0;
+const line2 = (v) => [v.artist, v.year].filter(Boolean).join('・');
 
-export function watchUrl(id) {
-  const h = hashParams();
-  h.set('v', 'watch');
-  h.set('w', id);
-  return `#${h}`;
+// 每天換一部當預覽（沒有看到一半的時候），不會永遠是同一部
+function pickHero(all) {
+  const ready = all.filter((v) => v.ready);
+  const half = ready.filter(watched).sort((a, b) => seenAt(b) - seenAt(a))[0];
+  if (half) return half;
+  const day = Math.floor((Date.now() + 8 * 3600e3) / 86400e3);
+  return ready.length ? ready[(day * 7) % ready.length] : null;
 }
 
 // ---------------------------------------------------------------- 清單
 export function mountList(el) {
-  el.innerHTML = '<div class="scroll v-scroll" id="vsc"><div class="v-hero" id="vh"></div><div id="vrows"></div></div>';
-  const sc = el.querySelector('#vsc');
-  const hero = el.querySelector('#vh');
-  const rowsEl = el.querySelector('#vrows');
+  el.innerHTML = '<div class="scroll v-scroll" id="vsc"><div id="vh"></div><div id="vrows"></div></div>';
+  const sc = el.querySelector('#vsc'), hero = el.querySelector('#vh'), rows = el.querySelector('#vrows');
   let all = [];
-
-  function rows() {
-    all = library.videos?.videos || [];
-    const cont = all.filter((v) => v.ready && watched(v)).sort((a, b) => progress.get('video', b.id).at - progress.get('video', a.id).at);
-    const groups = {};
-    for (const v of all) (groups[v.group] = groups[v.group] || []).push(v);
-    const out = [];
-    if (cont.length) out.push({ nm: '繼續觀看', note: '上次看到一半的', items: cont });
-    // 有資料夾的（MV）在前，散放的「影片」排最後
-    const order = Object.entries(groups).sort((a, b) => (a[0] === '影片') - (b[0] === '影片'));
-    for (const [g, items] of order) out.push({ nm: g, note: g === 'MV' ? 'MyCatch 抓的音樂影片' : '家裡的影片資料夾', items });
+  function groups(top) {
+    const out = [], half = all.filter((v) => v.ready && v !== top && watched(v)).sort((a, b) => seenAt(b) - seenAt(a));
+    if (half.length) out.push(['看到一半', half]); // 最近那部已經在上面的大預覽
+    const m = new Map();
+    for (const v of all) { if (!m.has(v.group)) m.set(v.group, []); m.get(v.group).push(v); }
+    // 有資料夾的（MV）在前，散放的「影片」排最後；還在轉檔的排在那一列的後面
+    for (const [g, items] of [...m].sort((a, b) => (a[0] === '影片') - (b[0] === '影片'))) out.push([g, items.slice().sort((a, b) => b.ready - a.ready)]);
     return out;
   }
-  function card(v, k) {
-    const p = progress.get('video', v.id);
-    const pct = p && v.duration ? Math.min(1, p.pos / v.duration) : 0;
-    const img = v.coverId && vault.ticketNow() ? `<img src="${esc(vault.cover(v.coverId, 480))}" alt="" loading="lazy">` : `<span class="v-ph">${esc(v.title)}</span>`;
-    return `<button class="v-card${v.id === ui.id ? ' on' : ''}${v.ready ? '' : ' wait'}" data-id="${v.id}" data-k="${k}" type="button">
-      <span class="v-th">${img}<span class="v-dur mono">${v.ready ? fmtTime(v.duration) : '轉檔中'}</span>${pct > 0 && !p.done ? `<i style="width:${pct * 100}%"></i>` : ''}</span>
-      <span class="v-nm">${esc(v.title)}</span></button>`;
-  }
-  function renderHero(rs) {
-    const first = rs?.[0]?.items.find((x) => x.ready);
-    const v = all.find((x) => x.id === ui.id) || first || all.find((x) => x.ready) || all[0];
-    if (!v) { hero.innerHTML = ''; return; }
-    ui.id = v.id;
-    const pos = watched(v);
-    const bg = v.coverId && vault.ticketNow() ? `style="background-image:url('${esc(vault.cover(v.coverId, 720))}')"` : '';
-    hero.innerHTML = `<div class="v-hbg" ${bg}></div>
-      <div class="v-hin">
-        <div class="v-meta"><span class="v-src">${esc(v.group)}</span>${res(v) ? `<span>${res(v)}</span>` : ''}<span class="mono">${fmtTime(v.duration)}</span>${v.subs.length ? `<span>字幕 ${v.subs.map((s) => esc(s.name)).join('・')}</span>` : ''}</div>
-        <h2>${esc(v.title)}</h2>
-        <p>${esc([v.artist, v.year].filter(Boolean).join('・')) || '從家裡串流播放'}</p>
-        ${pos ? `<div class="v-pos"><i><b style="width:${(pos / v.duration) * 100}%"></b></i><span class="mono">看到 ${fmtTime(pos)}</span></div>` : ''}
-        <div class="v-acts">${v.ready ? `<button class="btn primary" id="vplay" type="button">${pos ? '繼續播放' : '播放'}</button>${pos ? '<button class="btn" id="vfrom0" type="button">從頭</button>' : ''}`
-    : '<span class="v-waitnote">這部還在家裡轉成手機格式，轉好就能看</span>'}</div>
-      </div>`;
-    hero.querySelector('#vplay')?.addEventListener('click', () => play(v));
-    hero.querySelector('#vfrom0')?.addEventListener('click', () => { progress.set('video', v.id, { pos: 0, dur: v.duration }, true); play(v); });
+  function card(v) {
+    const p = progress.get('video', v.id), pct = p && v.duration && !p.done ? Math.min(1, p.pos / v.duration) : 0;
+    return `<button class="v-card${v.ready ? '' : ' wait'}" data-id="${v.id}" type="button">
+      <span class="v-th">${v.coverId ? `<i class="v-im" ${covers.at(v.coverId, 512)}></i>` : `<span class="v-ph">${esc(v.title)}</span>`}<span class="v-dur mono">${v.ready ? fmtTime(v.duration) : '轉檔中'}</span>${pct > 0 ? `<b style="width:${pct * 100}%"></b>` : ''}</span>
+      <span class="v-nm">${esc(v.title)}</span><small>${esc(v.artist || '')}</small></button>`;
   }
   function render() {
+    all = library.videos?.videos || [];
     if (!library.videos) {
       hero.innerHTML = '';
-      rowsEl.innerHTML = `<div class="empty">${library.error.videos ? `${esc(library.error.videos)}<br>` : ''}${vault.key ? '正在向家裡拿影片清單…' : '還沒有入口鑰匙，請到「設定」貼上。'}</div>`;
+      rows.innerHTML = `<div class="empty">${library.error.videos ? `${esc(library.error.videos)}<br>` : ''}${vault.key ? '正在向家裡拿影片清單…' : '還沒有入口鑰匙，請到「設定」貼上'}</div>`;
       return;
     }
-    const rs = rows();
-    renderHero(rs);
-    rowsEl.innerHTML = rs.length ? rs.map((r, k) => `<section class="v-row"><h3>${esc(r.nm)}<small>${esc(r.note)}　${r.items.length} 部</small></h3>
-      <div class="v-line" data-r="${k}">${r.items.map((v, j) => card(v, j)).join('')}</div></section>`).join('') : '<div class="empty">家裡的影片資料夾是空的</div>';
-    rowsEl.querySelectorAll('.v-card.on').forEach((c) => { const l = c.parentElement; l.scrollLeft = c.offsetLeft - (l.clientWidth - c.offsetWidth) / 2; });
+    const v = pickHero(all);
+    if (v) {
+      const pos = watched(v);
+      hero.innerHTML = `<button class="v-hero" data-id="${v.id}" type="button"><i class="v-hbg" ${covers.at(v.coverId, 720)}></i>
+        <span class="v-play">${ICON.play}</span><span class="v-hin"><b>${esc(v.title)}</b><small>${esc(line2(v))}</small>${pos ? `<i class="v-pos"><b style="width:${(pos / v.duration) * 100}%"></b></i>` : ''}</span></button>`;
+    } else hero.innerHTML = '';
+    rows.innerHTML = groups(v).map(([nm, items]) => `<section class="v-row"><h3>${esc(nm)}</h3><div class="v-line" data-g="${esc(nm)}">${items.map(card).join('')}</div></section>`).join('') || '<div class="empty">家裡的影片資料夾是空的</div>';
+    rows.querySelectorAll('.v-line').forEach((l) => { l.scrollLeft = ui.x[l.dataset.g] || 0; });
+    covers.fillLazy(el);
   }
-  function play(v) {
-    if (!v.ready) { toast('這部還在家裡轉成手機格式'); return; }
-    sfx.launch();
-    localStorage.setItem('mypocket.lastVideo', v.id);
-    ui.scroll = sc.scrollTop;
-    location.hash = watchUrl(v.id).slice(1);
-  }
-  rowsEl.addEventListener('click', (e) => {
-    const c = e.target.closest('.v-card');
-    if (!c) return;
-    const v = all.find((x) => x.id === c.dataset.id);
+  sc.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-id]'), v = b && all.find((x) => x.id === b.dataset.id);
     if (!v) return;
-    if (v.id === ui.id && v.ready) { play(v); return; }
-    sfx.move();
-    ui.id = v.id;
-    localStorage.setItem('mypocket.lastVideo', v.id);
-    rowsEl.querySelectorAll('.v-card').forEach((x) => x.classList.toggle('on', x.dataset.id === v.id));
-    renderHero();
-    sc.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!v.ready) { sfx.move(); toast('這部還在家裡轉成手機格式'); return; }
+    sfx.launch();
+    go('watch', { w: v.id }, { from: (b.querySelector('.v-th') || b).getBoundingClientRect() });
   });
   const off = library.on((k) => { if (k === 'videos') render(); });
-  const offP = progress.on(() => render());
+  const offP = progress.on(render);
   render();
   sc.scrollTop = ui.scroll;
   library.load('videos');
   progress.load();
-  vault.ensureTicket().then(() => { if (!hero.querySelector('.v-hbg[style]')) render(); }).catch(() => {});
-  return () => { off(); offP(); ui.scroll = sc.scrollTop; };
+  particles.scene('dust', () => ({ gain: 0.6, tint: 0.1 }));
+  return () => { off(); offP(); ui.scroll = sc.scrollTop; rows.querySelectorAll('.v-line').forEach((l) => { ui.x[l.dataset.g] = l.scrollLeft; }); };
 }
 
 // ---------------------------------------------------------------- 播放器
-export function mountPlayer(el) {
+export function mountPlayer(el, { params }) {
   el.innerHTML = '<div class="vp"><div class="empty">準備播放…</div></div>';
-  let cleanup = () => {};
-  let dead = false;
+  particles.scene('dust', () => ({ gain: 0 }));
+  let view = null, dead = false;
+  const find = (id) => library.videos?.videos.find((x) => x.id === id);
   (async () => {
-    const id = hashParams().get('w');
     if (!library.videos) await library.load('videos');
-    const v = library.videos?.videos.find((x) => x.id === id);
+    const v = find(params.get('w'));
     if (dead) return;
-    if (!v || !v.ready) {
+    if (!v?.ready) {
       el.innerHTML = `<div class="vp"><div class="empty">${v ? '這部還在家裡轉成手機格式' : '找不到這部影片'}<br><br><button class="btn" id="vpx" type="button">回影片</button></div></div>`;
-      el.querySelector('#vpx').onclick = () => go('videos');
+      el.querySelector('#vpx').onclick = () => goBack('videos');
       return;
     }
-    await vault.ensureTicket(3 * 3600e3).catch(() => {});
+    // 票先備好才播得了；票夠久就同步往下走，iPhone 才認得這是手指點出來的播放
+    if (!vault.ticketNow()) await vault.ensureTicket().catch(() => {});
     if (dead) return;
-    cleanup = playerView(el, v);
+    view = playerView(el, v);
+    vault.ensureTicket(3 * 3600e3).catch(() => {});
   })().catch((e) => { el.innerHTML = `<div class="vp"><div class="empty">${esc(e.message)}</div></div>`; });
-  return () => { dead = true; cleanup(); };
+  return { update(p) { const v = find(p.get('w')); if (v && view) view.load(v); }, unmount() { dead = true; view?.destroy(); } };
 }
 
-function playerView(el, v) {
-  // 音樂在放就先停（只有一個喇叭）
-  if (player.playing) { player.wantPlay = false; player.audio.pause(); player.save(); }
+function playerView(el, first) {
+  if (player.playing) { player.wantPlay = false; player.audio.pause(); player.save(); } // 只有一個喇叭：音樂先停
   el.innerHTML = `<div class="vp" id="vp">
-    <video id="vv" playsinline preload="auto" webkit-playsinline></video>
+    <video id="vv" playsinline webkit-playsinline preload="auto"></video>
     <div class="vp-fx" id="vfx"></div>
-    <div class="vp-ui" id="vui">
-      <div class="vp-top"><button class="back" id="vback" type="button"><i></i>影片</button>
-        <div class="vp-tt"><b>${esc(v.title)}</b><span>${esc([v.artist, v.group, res(v)].filter(Boolean).join('・'))}</span></div></div>
-      <button class="vp-big" id="vbig" type="button" aria-label="播放"><i class="ico-play"></i></button>
-      <div class="vp-bot">
-        <input class="range" type="range" id="vseek" min="0" max="1000" value="0" aria-label="播放進度">
-        <div class="vp-time mono"><span id="vcur">0:00</span><span id="vleft">-0:00</span></div>
-        <div class="vp-btns">
-          <button class="btn small" id="vrw" type="button">⟲ 10</button>
-          <button class="btn small" id="vpp" type="button"><i class="ico-pause"></i></button>
-          <button class="btn small" id="vff" type="button">10 ⟳</button>
-          <button class="btn small" id="vsub" type="button">字幕</button>
-          <button class="btn small" id="vfs" type="button">全螢幕</button>
-        </div>
-      </div>
-    </div>
-  </div>`;
+    <div class="vp-ui" id="vui"><div class="vp-bot">
+      <div class="vp-tt"><b id="vt"></b><span id="vs"></span></div>
+      <input class="range" type="range" id="vseek" min="0" max="1000" value="0" aria-label="播放進度">
+      <div class="vp-time mono"><span id="vcur">0:00</span><span id="vleft">-0:00</span></div>
+      <div class="vp-btns">
+        <button class="pb" id="vback" type="button" aria-label="返回">${ICON.back}</button>
+        <button class="pb" id="vrw" type="button" aria-label="倒轉 10 秒">${ICON.back10}</button>
+        <button class="pb big" id="vpp" type="button" aria-label="播放"></button>
+        <button class="pb" id="vff" type="button" aria-label="快轉 10 秒">${ICON.fwd10}</button>
+        <button class="pb" id="vmore" type="button" aria-label="更多">${ICON.more}</button>
+      </div></div></div></div>`;
   const $ = (id) => el.querySelector(`#${id}`);
-  const video = $('vv');
-  const uiEl = $('vui');
-  const saved = progress.get('video', v.id);
-  let startAt = saved && !saved.done && saved.pos > 5 && saved.pos < v.duration - 10 ? saved.pos : 0;
-  video.src = vault.media(`/m/video/${v.id}`);
-  let hideT, saveT, seeking = false, retried = 0;
+  const video = $('vv'), uiEl = $('vui'), seek = $('vseek');
   const ac = new AbortController(); // 離開時把影片的事件全部拆掉（清掉 src 也會發事件）
+  const on = (ev, fn) => video.addEventListener(ev, fn, { signal: ac.signal });
+  let v = null, startAt = 0, retried = 0, seeking = false, subIdx = -1, subUrls = [];
+  let hideT, saveT, tapT, lastTap = 0;
 
-  // ---- 控制列：2.5 秒沒碰自動藏 ----
+  // ---- 換片：同一個 <video> 換 src，iPhone 才能自動接下一部
+  function load(next) {
+    if (v?.id === next.id) return;
+    if (v) save(true);
+    v = next;
+    localStorage.setItem(LAST, v.id);
+    retried = 0;
+    const p = progress.get('video', v.id);
+    startAt = p && !p.done && p.pos > 5 && p.pos < v.duration - 10 ? p.pos : 0;
+    $('vt').textContent = v.title;
+    $('vs').textContent = line2(v);
+    dropSubs();
+    video.src = vault.media(`/m/video/${v.id}`);
+    video.play().catch(() => { paintPlay(); showUi(true); });
+    paintTime();
+    loadSubs(v);
+  }
+  const nextOf = () => {
+    const list = (library.videos?.videos || []).filter((x) => x.ready && x.group === v.group), i = list.findIndex((x) => x.id === v.id);
+    return list.length > 1 ? list[(i + 1) % list.length] : null;
+  };
+  const swap = (n) => go('watch', { w: n.id }, { replace: true }); // 網址跟著換；mountPlayer.update 會叫 load
+
+  // ---- 控制列：2.8 秒沒碰自動藏 ----
   const showUi = (stay = false) => {
     uiEl.classList.add('on');
     clearTimeout(hideT);
-    if (!stay && !video.paused) hideT = setTimeout(() => uiEl.classList.remove('on'), 2500);
+    if (!stay && !video.paused) hideT = setTimeout(() => uiEl.classList.remove('on'), 2800);
   };
-  const fx = (html) => { const f = $('vfx'); f.innerHTML = html; f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); };
+  const flash = (html) => { const f = $('vfx'); f.innerHTML = html; f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); };
+  const dur = () => video.duration || v.duration || 0;
   function paintTime() {
-    const d = video.duration || v.duration || 0;
-    $('vcur').textContent = fmtTime(video.currentTime);
-    $('vleft').textContent = `-${fmtTime(Math.max(0, d - video.currentTime))}`;
-    if (!seeking && d) {
-      $('vseek').value = Math.round((video.currentTime / d) * 1000);
-      $('vseek').style.setProperty('--p', `${(video.currentTime / d) * 100}%`);
-    }
+    const d = dur(), t = seeking ? (seek.value / 1000) * d : video.currentTime;
+    $('vcur').textContent = fmtTime(t);
+    $('vleft').textContent = `-${fmtTime(Math.max(0, d - t))}`;
+    if (!seeking && d) seek.value = Math.round((t / d) * 1000);
+    seek.style.setProperty('--p', `${seek.value / 10}%`);
   }
   function paintPlay() {
-    const ico = video.paused ? 'ico-play' : 'ico-pause';
-    $('vpp').innerHTML = `<i class="${ico}"></i>`;
-    $('vbig').innerHTML = `<i class="${ico}"></i>`;
-    $('vbig').setAttribute('aria-label', video.paused ? '播放' : '暫停');
-    el.querySelector('.vp').classList.toggle('paused', video.paused);
+    $('vpp').innerHTML = video.paused ? ICON.play : ICON.pause;
+    $('vpp').setAttribute('aria-label', video.paused ? '播放' : '暫停');
   }
   function save(now = false) {
     if (!video.duration) return;
@@ -194,118 +178,118 @@ function playerView(el, v) {
   }
   const toggle = () => { if (video.paused) video.play().catch(() => toast('點一下播放鍵開始')); else video.pause(); };
   const skip = (s) => {
-    video.currentTime = Math.max(0, Math.min((video.duration || 0) - 0.5, video.currentTime + s));
-    fx(`<span class="${s < 0 ? 'l' : 'r'}">${s < 0 ? '◀◀' : '▶▶'} ${Math.abs(s)} 秒</span>`);
+    video.currentTime = clamp(video.currentTime + s, 0, Math.max(0, dur() - 0.5));
+    flash(`<span class="${s < 0 ? 'l' : 'r'}">${s < 0 ? '−' : '+'}${Math.abs(s)} 秒</span>`);
     sfx.move();
   };
 
   // ---- 字幕：家裡給 VTT，做成 blob 掛上去（同來源才不會被擋） ----
-  let subIdx = -1;
-  const subUrls = [];
-  async function loadSubs() {
-    for (const s of v.subs) {
+  function dropSubs() { video.querySelectorAll('track').forEach((t) => t.remove()); subUrls.forEach((u) => URL.revokeObjectURL(u)); subUrls = []; subIdx = -1; }
+  async function loadSubs(of) {
+    for (const s of of.subs) {
       try {
-        const r = await vault.api(`/api/videos/sub/${v.id}?lang=${encodeURIComponent(s.lang)}`, { raw: true });
+        const r = await vault.api(`/api/videos/sub/${of.id}?lang=${encodeURIComponent(s.lang)}`, { raw: true });
         if (!r.ok) continue;
-        const u = URL.createObjectURL(new Blob([await r.text()], { type: 'text/vtt' }));
+        const text = await r.text();
+        if (v !== of || ac.signal.aborted) return;
+        const u = URL.createObjectURL(new Blob([text], { type: 'text/vtt' }));
         subUrls.push(u);
-        const t = document.createElement('track');
-        t.kind = 'subtitles';
-        t.label = s.name;
-        t.srclang = s.lang;
-        t.src = u;
-        video.appendChild(t);
+        video.appendChild(Object.assign(document.createElement('track'), { kind: 'subtitles', label: s.name, srclang: s.lang, src: u }));
       } catch { /* 沒字幕照樣播 */ }
     }
     const want = localStorage.getItem(SUB_STORE) ?? 'zh-TW';
-    setSub(v.subs.findIndex((s) => s.lang === want));
+    setSub(of.subs.findIndex((s) => s.lang === want));
   }
-  function setSub(k) {
-    subIdx = k;
-    [...video.textTracks].forEach((t, i) => { t.mode = i === k ? 'showing' : 'disabled'; });
-    $('vsub').textContent = k >= 0 ? v.subs[k]?.name || '字幕' : '無字幕';
-    $('vsub').setAttribute('aria-label', k >= 0 ? `字幕：${v.subs[k]?.name}，點一下換` : '字幕關閉，點一下打開');
-    $('vsub').classList.toggle('on', k >= 0);
-  }
-  $('vsub').hidden = !v.subs.length;
-  $('vsub').onclick = () => {
-    const k = subIdx + 1 >= v.subs.length ? -1 : subIdx + 1;
-    setSub(k);
-    localStorage.setItem(SUB_STORE, k >= 0 ? v.subs[k].lang : 'off');
-    sfx.select();
-    showUi();
-  };
+  function setSub(k) { subIdx = k; [...video.textTracks].forEach((t, i) => { t.mode = i === k ? 'showing' : 'disabled'; }); }
 
   // ---- 影片事件 ----
-  video.addEventListener('loadedmetadata', () => { if (startAt) { video.currentTime = startAt; fx(`<span>從 ${fmtTime(startAt)} 接著看</span>`); startAt = 0; } paintTime(); }, { signal: ac.signal });
-  video.addEventListener('timeupdate', () => { paintTime(); clearTimeout(saveT); saveT = setTimeout(() => save(), 4000); }, { signal: ac.signal });
-  video.addEventListener('play', () => { paintPlay(); showUi(); }, { signal: ac.signal });
-  video.addEventListener('pause', () => { paintPlay(); showUi(true); save(true); }, { signal: ac.signal });
-  video.addEventListener('ended', () => { save(true); fx('<span>播完了</span>'); }, { signal: ac.signal });
-  video.addEventListener('error', async () => {
+  on('loadedmetadata', () => { if (startAt) { video.currentTime = startAt; flash(`<span>從 ${fmtTime(startAt)} 接著看</span>`); startAt = 0; } paintTime(); });
+  on('timeupdate', () => { paintTime(); if (!saveT) saveT = setTimeout(() => { saveT = 0; save(); }, 5000); });
+  on('play', () => { paintPlay(); showUi(); });
+  on('pause', () => { paintPlay(); showUi(true); save(true); });
+  on('ended', () => {
+    save(true);
+    const n = v.group === CHAIN && nextOf();
+    if (n) { flash(`<span>接著播　${esc(n.title)}</span>`); swap(n); } else showUi(true);
+  });
+  on('error', async () => {
+    if (!video.getAttribute('src')) return;
     if (retried++ >= 2) { toast('影片播不了，可能家裡離線', true); return; }
     const at = video.currentTime;
     await vault.refreshOrigin();
     vault.dropTicket();
     await vault.ensureTicket().catch(() => {});
+    if (ac.signal.aborted) return;
     startAt = at;
     video.src = vault.media(`/m/video/${v.id}`);
     video.play().catch(() => {});
-  }, { signal: ac.signal });
+  });
 
   // ---- 手勢：點一下叫出／藏起；兩側點兩下 ±10 秒 ----
-  let lastTap = 0, tapT;
   $('vp').addEventListener('click', (e) => {
     if (e.target.closest('button, input')) return;
-    const r = el.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width;
-    const now = Date.now();
-    if (now - lastTap < 300 && (x < 0.35 || x > 0.65)) { clearTimeout(tapT); lastTap = 0; skip(x < 0.35 ? -10 : 10); showUi(); return; }
+    const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, now = Date.now();
+    if (now - lastTap < 300 && (x < 0.38 || x > 0.62)) { clearTimeout(tapT); lastTap = 0; skip(x < 0.38 ? -10 : 10); return; }
     lastTap = now;
     clearTimeout(tapT);
-    tapT = setTimeout(() => { if (uiEl.classList.contains('on')) { clearTimeout(hideT); uiEl.classList.remove('on'); } else showUi(video.paused); }, 260);
+    tapT = setTimeout(() => { if (uiEl.classList.contains('on')) { clearTimeout(hideT); uiEl.classList.remove('on'); } else showUi(video.paused); }, 240);
   });
-  $('vbig').onclick = () => { toggle(); showUi(); };
   $('vpp').onclick = () => { toggle(); showUi(); };
   $('vrw').onclick = () => { skip(-10); showUi(); };
   $('vff').onclick = () => { skip(10); showUi(); };
-  $('vseek').addEventListener('input', () => { seeking = true; const d = video.duration || 0; $('vcur').textContent = fmtTime((+$('vseek').value / 1000) * d); showUi(true); });
-  $('vseek').addEventListener('change', () => { const d = video.duration || 0; video.currentTime = (+$('vseek').value / 1000) * d; seeking = false; showUi(); });
-  $('vfs').onclick = () => {
+  $('vback').onclick = () => { sfx.back(); goBack('videos'); };
+  seek.addEventListener('input', () => { seeking = true; paintTime(); showUi(true); });
+  seek.addEventListener('change', () => { video.currentTime = (seek.value / 1000) * dur(); seeking = false; showUi(); });
+  $('vmore').onclick = async () => {
+    sfx.move();
+    showUi(true);
+    const subs = v.subs.map((s, i) => ({ label: `字幕：${s.name}`, value: `s${i}`, on: i === subIdx }));
+    const n = nextOf();
+    const pick = await menu(`<span class="tx"><b>${esc(v.title)}</b></span>`, [
+      { label: '從頭播放', value: 'top', icon: ICON.prev },
+      n && { label: '下一部', value: 'next', icon: ICON.next },
+      { label: '全螢幕', value: 'full', icon: ICON.full },
+      ...subs, subs.length && { label: '不要字幕', value: 's-1', on: subIdx < 0 },
+    ]);
+    showUi();
+    if (pick === 'top') { video.currentTime = 0; video.play().catch(() => {}); }
+    else if (pick === 'next') swap(n);
+    else if (pick === 'full') fullscreen();
+    else if (pick) { const k = +pick.slice(1); setSub(k); localStorage.setItem(SUB_STORE, k >= 0 ? v.subs[k].lang : 'off'); }
+  };
+  function fullscreen() {
     const box = $('vp');
     if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     else if (box.requestFullscreen) box.requestFullscreen().catch(() => video.webkitEnterFullscreen?.());
     else if (box.webkitRequestFullscreen) box.webkitRequestFullscreen();
     else video.webkitEnterFullscreen?.(); // iPhone：只有影片本身能全螢幕（用系統播放器，字幕照樣有）
-  };
-  $('vback').onclick = () => { sfx.back(); go('videos'); };
+  }
   const onKey = (e) => {
     if (e.target.closest('input')) return;
-    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(); showUi(); }
-    else if (e.key === 'ArrowLeft') { e.preventDefault(); skip(-10); showUi(); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); skip(10); showUi(); }
-    else if (e.key === 'PageUp') { e.preventDefault(); skip(-60); showUi(); }
-    else if (e.key === 'PageDown') { e.preventDefault(); skip(60); showUi(); }
+    const k = { ' ': toggle, Enter: toggle, ArrowLeft: () => skip(-10), ArrowRight: () => skip(10) }[e.key];
+    if (k) { e.preventDefault(); k(); showUi(); }
   };
   document.addEventListener('keydown', onKey);
   const onHide = () => { if (document.visibilityState === 'hidden') save(true); };
   document.addEventListener('visibilitychange', onHide);
 
+  load(first);
   paintPlay();
   showUi(true);
-  loadSubs();
-  video.play().catch(() => { paintPlay(); showUi(true); }); // iPhone 從點擊進來通常允許直接播
-  window.__watch = { video, skip, setSub: (k) => setSub(k) };
-  return () => {
-    save(true);
-    ac.abort();
-    clearTimeout(hideT); clearTimeout(saveT); clearTimeout(tapT);
-    document.removeEventListener('keydown', onKey);
-    document.removeEventListener('visibilitychange', onHide);
-    video.pause();
-    video.removeAttribute('src');
-    video.load();
-    subUrls.forEach((u) => URL.revokeObjectURL(u));
-    delete window.__watch;
+  window.__watch = { video, skip, setSub, get id() { return v.id; } };
+  return {
+    load,
+    destroy() {
+      save(true);
+      ac.abort();
+      for (const t of [hideT, saveT, tapT]) clearTimeout(t);
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('visibilitychange', onHide);
+      video.pause();
+      dropSubs();
+      video.removeAttribute('src');
+      video.load();
+      delete window.__watch;
+    },
   };
 }

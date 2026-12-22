@@ -10,20 +10,16 @@
        iOS 網頁 App 模式鎖定後音樂容易停（cairn/PLAN.md D3），也會用 start_url 開出沒有鑰匙的空殼 -->
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=3">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=3">
-  <link rel="stylesheet" href="app.css?v=2612221742">
-  <link rel="stylesheet" href="./pocket_shell.css?v=2612221742">
+  <link rel="stylesheet" href="app.css?v=2612221916">
 </head>
 <body>
   <div class="app" id="app" data-view="home">
-    <header class="bar">
-      <button class="back" id="back" type="button" aria-label="返回"><i></i><span>返回</span></button>
-      <h1 class="title" id="title"><span class="code">MY/POCKET</span><b>口袋</b></h1>
-      <p class="link" id="link" role="status" data-state="wait"><i></i><span id="link-text">連線中</span></p>
-    </header>
+    <!-- 動感粒子：整個口袋共用一張畫布，墊在最後面（particles.js） -->
+    <div class="sky" id="sky" aria-hidden="true"></div>
 
     <main class="view" id="view"></main>
 
-    <!-- 播放中：離開音樂頁也一直在，點一下回播放頁 -->
+    <!-- 播放中：離開音樂頁也一直在，點一下回播放頁；收合後剩一張黑膠＋播放小方塊 -->
     <div class="mini" id="mini" hidden>
       <button class="mini-fold" id="mini-fold" type="button" aria-label="收合播放條"></button>
       <button class="mini-open" id="mini-open" type="button">
@@ -35,6 +31,14 @@
       <i class="mini-prog" id="mini-prog"></i>
     </div>
 
+    <!-- 最下面一列：返回（預設左手邊），右邊給各頁放自己的分頁 -->
+    <nav class="dock" id="dock">
+      <button class="dock-back" id="back" type="button" aria-label="返回"></button>
+      <div class="slot" id="slot"></div>
+    </nav>
+
+    <!-- 連不到家裡、沒有鑰匙時才出現 -->
+    <button class="link" id="link" type="button" hidden></button>
     <div class="sheet-backdrop" id="backdrop" hidden></div>
     <div class="sheet" id="sheet" role="dialog" aria-modal="true" hidden></div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -44,6 +48,6 @@
   <audio id="audio" preload="auto" playsinline></audio>
 
   <script src="./config.js?v=1797775292"></script>
-  <script type="module" src="./app.js?v=2612221742"></script>
+  <script type="module" src="./app.js?v=2612221916"></script>
 </body>
 </html>
