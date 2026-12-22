@@ -1,12 +1,12 @@
 // 基地的外殼：居家（立體平面圖、場景、裝置）和雷達。操作卡、提示、音效用口袋那一套（../ui.js、../sfx.js）。
-import { $, esc, toast, sheet, ask } from '../ui.js?v=2612222338';
-import { sfx } from '../sfx.js?v=2612222338';
-import { KINDS, VACUUM_STATUS, LAUNDRY_STATE } from './home-model.js?v=2612222338';
-import { ICONS } from './icons.js?v=2612222338';
-import { setupNav } from './nav.js?v=2612222338';
-import { createMockHome } from './mock-home.js?v=2612222338';
-import { createVaultHome } from './vault-home.js?v=2612222338';
-import { createRadar, formatDist, ago } from './radar.js?v=2612222338';
+import { $, esc, toast, sheet, ask } from '../ui.js?v=2612222358';
+import { sfx } from '../sfx.js?v=2612222358';
+import { KINDS, VACUUM_STATUS, LAUNDRY_STATE } from './home-model.js?v=2612222358';
+import { ICONS } from './icons.js?v=2612222358';
+import { setupNav } from './nav.js?v=2612222358';
+import { createMockHome } from './mock-home.js?v=2612222358';
+import { createVaultHome } from './vault-home.js?v=2612222358';
+import { createRadar, formatDist, ago } from './radar.js?v=2612222358';
 
 const enc = (v) => esc(JSON.stringify(v));
 
@@ -704,14 +704,17 @@ setupNav({
 const LAST = 'smarthome.last'; // 上次看到的家：打開先畫這份，再換成現在的
 let loading = false;
 let retried = false;
+let missed = 0, again = 0; // 連不到時先問得勤一點，越問越久：隧道常常只斷幾秒
 async function refresh() {
   if (loading || document.hidden) return;
   if (ui.pending.size || document.querySelector('.is-busy')) return; // 正在操作就不要蓋掉畫面
   loading = true;
+  clearTimeout(again);
   try {
     ui.home = await source.load();
     if (source.live) localStorage.setItem(LAST, JSON.stringify(ui.home));
     retried = false;
+    if (missed) { missed = 0; refreshOutdoor(); refreshTrack(); } // 剛才連不到，天氣和位置也一起補
     $('app').classList.remove('is-old');
     tell(source.live ? '' : '這是示範資料，還沒有基地的鑰匙');
     renderAll();
@@ -728,6 +731,7 @@ async function refresh() {
     // 失敗就留著上一屏，只說一句
     const why = e.status === 401 ? '基地的鑰匙不對，請用家裡給的連結重新打開' : `連不到家裡，${ui.home ? '這是上次看到的樣子' : '稍後會自動再試'}`;
     if (ui.home) tell(why); else $('devices').innerHTML = `<p class="devices-empty">${why}</p>`;
+    if (e.status !== 401) again = setTimeout(refresh, Math.min(POLL_MS, 1500 * 2 ** missed++));
   } finally {
     loading = false;
   }
@@ -736,6 +740,7 @@ async function refresh() {
 async function start() {
   if (source.live) {
     try { ui.home = JSON.parse(localStorage.getItem(LAST)); } catch { /* 壞了就當沒有 */ }
+    if (!ui.home?.devices) ui.home = null;
     if (ui.home) { $('app').classList.add('is-old'); renderAll(); }
   }
   // 開機：先讓畫面以倒下的姿勢算好樣式，再立起來。

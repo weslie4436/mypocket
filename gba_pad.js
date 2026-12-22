@@ -3,8 +3,8 @@
 //   兩手：十字鍵、A／B、L／R、SELECT／START 的老排法，按鍵圖用原本那一套。
 //   鍵盤（電腦）：遊戲畫面放到最大，下面只留一條說明。鍵盤和手把是模擬器內建的對應。
 // 手勢怎麼變成按鍵在 one_hand.js，每款遊戲放哪些鍵在 gba_keys.js；這裡只管排位置和畫面回饋。
-import { createOneHand, createKeys, createCross } from './one_hand.js?v=2612222338';
-import { KEYS } from './gba_keys.js?v=2612222338';
+import { createOneHand, createKeys, createCross } from './one_hand.js?v=2612222358';
+import { KEYS } from './gba_keys.js?v=2612222358';
 
 const SIZE = { s: 58, m: 66, l: 76 }, SCALE = { s: 0.88, m: 1, l: 1.1 };
 const POPS = 6; // 每個動作的名字只在前幾次跳出來，學會了就不吵

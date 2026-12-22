@@ -12,12 +12,13 @@ export function createVaultHome(origin, key) {
         cache: 'no-store',
         signal: ctl.signal,
       });
-      const data = await res.json().catch(() => ({}));
+      const data = await res.json().catch(() => null);
       if (!res.ok) {
-        const err = new Error(data.error || `家裡回應錯誤（${res.status}）`);
+        const err = new Error(data?.error || `家裡回應錯誤（${res.status}）`);
         err.status = res.status;
         throw err;
       }
+      if (!data) throw new Error('收到一半就斷了'); // 不能當成「家裡什麼都沒有」
       return data;
     } catch (e) {
       if (e.status) throw e;
