@@ -66,11 +66,15 @@ export const vault = {
     return false;
   },
 
+  // 內容也收完才算數：收到一半斷掉、停住，都當成沒拿到（以前會把空的歌單存進手機）
   async _fetch(path, opts = {}, timeout = 20000) {
     const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), timeout);
+    let timer = setTimeout(() => ctl.abort(), timeout);
     try {
-      return await fetch(this.origin + path, { cache: 'no-store', ...opts, signal: ctl.signal });
+      const res = await fetch(this.origin + path, { cache: 'no-store', ...opts, signal: ctl.signal });
+      clearTimeout(timer);
+      timer = setTimeout(() => ctl.abort(), timeout);
+      return new Response(await res.arrayBuffer(), { status: res.status, headers: res.headers });
     } finally {
       clearTimeout(timer);
     }
@@ -100,8 +104,9 @@ export const vault = {
     this.fails = 0;
     this._setOnline(true);
     if (raw) return res;
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw Object.assign(new Error(data.error || `家裡回應錯誤（${res.status}）`), { status: res.status, data });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw Object.assign(new Error(data?.error || `家裡回應錯誤（${res.status}）`), { status: res.status, data: data || {} });
+    if (!data) throw new Error('家裡的回應看不懂');
     return data;
   },
 
@@ -141,6 +146,19 @@ export const vault = {
   },
   // 剛才有東西沒拿到：家裡在就馬上回來，不在就等到在
   async settle() { if (!await this.check()) await this.back(); },
+  // 同上，但最多等 ms 毫秒；等到了回 true
+  settleIn(ms) { return Promise.race([this.settle().then(() => true), new Promise((r) => setTimeout(() => r(false), Math.max(0, ms)))]); },
+  // 一定要拿到的（歌詞、節拍、字幕、書的內文）：剛好斷線就等接上再拿。家裡四十秒都不在才算拿不到；alive()＝還需不需要
+  async sure(path, opts = {}, alive = () => true) {
+    const end = Date.now() + 40e3;
+    for (let k = 1; ; k++) {
+      try { return await this.api(path, opts); } catch (e) {
+        if (e.status || e.code || k >= 5 || !alive()) throw e;
+        if (!await this.settleIn(end - Date.now()) || !alive()) throw e;
+        await new Promise((r) => setTimeout(r, 400 * k));
+      }
+    }
+  },
 
   // 媒體票：剩不到 minLeft 毫秒就換新的
   async ensureTicket(minLeft = 3600e3) {

@@ -1,7 +1,7 @@
 // 節拍：家裡先算好的音量與鼓點（server/beats.py），照播放位置讀出來。不碰 <audio> 的聲音路徑（接 Web Audio 會停掉背景播放）。
 // 播放頁的干擾（fx.js）和背景粒子（particles.js）共用這一份，兩邊才會同一拍動。
-import { vault } from './vault.js?v=2612222259';
-import { player } from './player.js?v=2612222259';
+import { vault } from './vault.js?v=2612222338';
+import { player } from './player.js?v=2612222338';
 
 const DECAY = 0.13; // 一拍的餘波多久退掉（秒）
 const cache = new Map();
@@ -10,7 +10,7 @@ let id = null, data = null, next = 0, prevT = Infinity, at = 0;
 
 async function load(tid) {
   if (cache.has(tid)) return cache.get(tid);
-  const d = await vault.api(`/api/music/beat/${tid}`, { timeout: 60000 });
+  const d = await vault.sure(`/api/music/beat/${tid}`, { timeout: 60000 }, () => id === tid);
   const level = Uint8Array.from(atob(d.level), (c) => c.charCodeAt(0));
   // 先把整首的鼓點餘波算成一條，之後隨時可以問「0.8 秒前有多強」（唱盤的漣漪就是這樣來的）
   const env = new Float32Array(Math.ceil((level.length / d.fps) * 60) + 60);

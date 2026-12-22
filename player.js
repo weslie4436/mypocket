@@ -8,9 +8,9 @@
 // - 從哪張唱片點的，就照那張往下播（from＝來源）；自己插播的排在它前面。
 // - 播放模式一顆鍵輪流切：順序循環 → 單曲循環 → 隨機循環。換一張唱片時單曲循環自動解除。
 // - 隨機循環整輪播完再打亂一次；播超過 3 秒按上一首回到開頭。
-import { vault } from './vault.js?v=2612222259';
-import { crate, variety, freshStart, radio } from './crate.js?v=2612222259';
-import { mender } from './mend.js?v=2612222259';
+import { vault } from './vault.js?v=2612222338';
+import { crate, variety, freshStart, radio } from './crate.js?v=2612222338';
+import { mender } from './mend.js?v=2612222338';
 
 const STORE = 'mypocket.player';
 const AHEAD = 75; // 剩這麼多秒就開始抓下一首
@@ -237,8 +237,10 @@ export const player = {
     if (!vault.key || !vault.online) return;
     try {
       const home = await vault.api('/api/state');
-      const data = { ...(home.data || {}), player: this.snapshot(), crate: crate.snapshot() };
-      await vault.api('/api/state', { method: 'PUT', body: data });
+      crate.merge(home.data?.crate); // 家裡有、這台沒有的先收下來再存，才不會蓋掉
+      const mine = crate.snapshot();
+      await vault.api('/api/state', { method: 'PUT', body: { ...(home.data || {}), player: this.snapshot(), crate: mine } });
+      crate.kept(mine.updated);
     } catch { /* 下次再存 */ }
   },
   restore(s) {
@@ -260,7 +262,7 @@ export const player = {
   // 家裡那份比較新、這裡又沒在播：用家裡的
   async restoreHome() {
     try {
-      const home = await vault.api('/api/state');
+      const home = await vault.sure('/api/state');
       crate.merge(home.data?.crate);
       const s = home.data?.player;
       if (s && (s.updated || 0) > this.updated && !this.playing && !this.touched) {

@@ -2,7 +2,7 @@
 // - 唱片＝專輯、單曲、自己的歌單，加上自動整理的幾張（隨機聽、最近加入、常聽、喜歡的歌、背景樂）。
 // - 架上的順序照「最近放過 → 最近加入」，不照檔名：不然排第一的永遠是同一首。
 // - 喜歡、歌單、聽過幾次、最近放過哪張：先記在這台，再跟播放位置一起存回家（player.js 的 saveHome）。
-import { library } from './library.js?v=2612222259';
+import { library } from './library.js?v=2612222338';
 
 const STORE = 'mypocket.crate';
 const SEEN = 'mypocket.seen'; // 第一次看到這首歌的時間（家裡沒給加入時間時用）
@@ -228,16 +228,23 @@ export const crate = {
     cache = null; save(); emit('lists');
   },
 
-  snapshot: () => doc,
-  // 家裡那份比較新（換手機、清掉資料）：用家裡的；聽過次數兩邊取多的
+  snapshot: () => { const { base, ...mine } = doc; return mine; },
+  // 和家裡那份對一次：打開時、每次存回家之前。base＝上次兩邊一樣的時候。
+  // 家裡從那時起沒變＝用這台的；這台沒動過＝用家裡的；兩邊都動過（換手機、清掉資料、打開時剛好斷線）＝合起來，喜歡和歌單才不會被蓋掉。
   merge(home) {
-    if (!home || !Array.isArray(home.likes)) return;
-    const plays = { ...(home.plays || {}) };
-    for (const [id, p] of Object.entries(doc.plays)) if (!plays[id] || p[0] > plays[id][0]) plays[id] = p;
-    if ((home.updated || 0) > doc.updated) doc = { ...blank(), ...home, plays };
-    else doc.plays = plays;
+    if (!home || !Array.isArray(home.likes) || home.updated === doc.base) return;
+    const theirs = { ...blank(), ...home }, mine = doc;
+    const both = (a, b, key) => [...a, ...b.filter((x) => !a.some((y) => key(y) === key(x)))];
+    doc = mine.updated === (mine.base || 0) ? theirs : { ...mine,
+      likes: both(mine.likes, theirs.likes, (x) => x),
+      lists: both(mine.lists.map((l) => ({ ...l, ids: both(l.ids, theirs.lists.find((x) => x.id === l.id)?.ids || [], (x) => x) })), theirs.lists, (l) => l.id),
+      recents: both(mine.recents, theirs.recents, (r) => r.key).sort((a, b) => b.at - a.at).slice(0, RECENT_MAX) };
+    doc.plays = { ...theirs.plays };
+    for (const [id, p] of Object.entries(mine.plays)) if (!(doc.plays[id]?.[0] >= p[0])) doc.plays[id] = p; // 聽過次數兩邊取多的
+    doc.base = theirs.updated;
     write(STORE, doc);
     cache = null;
     emit('merge');
   },
+  kept(at) { doc.base = at; write(STORE, doc); }, // 存回家了：從這個時間起兩邊一樣
 };

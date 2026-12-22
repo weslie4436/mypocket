@@ -2,14 +2,14 @@
 // 進來：停在上次離開的那一格，手指一碰就繼續；第一次玩就直接開機。
 // 離開、切到別的 App、鎖定手機：自動記住當下的畫面。先存這台，再傳回家（saves.js）。
 // 遊戲裡自己存的檔以家裡為準（D6）；兩邊都變過才問要用哪一份。
-import { $, esc, sheet, ask, toast, wait, hashParams } from './ui.js?v=2612222259';
-import './no_zoom.js?v=2612222259';
-import { vault } from './vault.js?v=2612222259';
-import { covers } from './covers.js?v=2612222259';
-import { ICON } from './icons.js?v=2612222259';
-import { saves, sha1, zip, canZip, stateOf } from './saves.js?v=2612222259';
-import { KEYS, keysFor, gestures, codeOf } from './gba_keys.js?v=2612222259';
-import { createPad } from './gba_pad.js?v=2612222259';
+import { $, esc, sheet, ask, toast, wait, hashParams } from './ui.js?v=2612222338';
+import './no_zoom.js?v=2612222338';
+import { vault } from './vault.js?v=2612222338';
+import { covers } from './covers.js?v=2612222338';
+import { ICON } from './icons.js?v=2612222338';
+import { saves, sha1, zip, canZip, stateOf } from './saves.js?v=2612222338';
+import { KEYS, keysFor, gestures, codeOf } from './gba_keys.js?v=2612222338';
+import { createPad } from './gba_pad.js?v=2612222338';
 
 const EJS = { b: 0, select: 2, start: 3, up: 4, down: 5, left: 6, right: 7, a: 8, l: 10, r: 11 };
 const DIRS = new Set(['up', 'down', 'left', 'right']);
@@ -138,29 +138,34 @@ async function romReady() {
     const sha = await sha1(await blob.arrayBuffer());
     if (game.rev ? game.rev === sha : !game.size || game.size === blob.size) return { blob, sha };
   }
-  try {
+  for (let k = 1, dog; ; k++) try {
+    const ctl = new AbortController();
+    const wake = () => { patience('家裡還沒回應，再等一下'); clearTimeout(dog); dog = setTimeout(() => ctl.abort(), 20000); }; // 停住二十秒就重抓
     patience('家裡還沒回應，再等一下');
     await vault.ensureTicket(60e3);
-    const res = await fetch(vault.media(`/m/rom/${id}`, game.rev ? `&r=${game.rev.slice(0, 8)}` : ''));
-    if (!res.ok) throw new Error(res.status === 404 ? '家裡沒有這款遊戲' : `遊戲下載失敗（${res.status}）`);
+    wake();
+    const res = await fetch(vault.media(`/m/rom/${id}`, game.rev ? `&r=${game.rev.slice(0, 8)}` : ''), { signal: ctl.signal });
+    if (!res.ok) throw Object.assign(new Error(res.status === 404 ? '家裡沒有這款遊戲' : `遊戲下載失敗（${res.status}）`), { status: res.status });
     const total = +res.headers.get('Content-Length') || game.size || 0, reader = res.body.getReader(), parts = [];
     for (let got = 0; ;) {
       const { done, value } = await reader.read();
       if (done) break;
       parts.push(value);
       got += value.length;
-      clearTimeout(slow);
+      wake();
       note.hidden = leaveBtn.hidden = true;
       if (total) progress(got / total);
     }
+    clearTimeout(slow);
     const fresh = new Blob(parts, { type: 'application/octet-stream' });
     if (total && fresh.size < total) throw new Error('遊戲沒有下載完整');
     await cache?.put(key, new Response(fresh)).catch(() => {});
     return { blob: fresh, sha: await sha1(await fresh.arrayBuffer()) };
   } catch (e) {
     if (blob) return { blob, sha: await sha1(await blob.arrayBuffer()) }; // 抓不到新的，先玩舊的
-    throw e instanceof TypeError ? new Error('連不到家裡，遊戲還沒下載到這台') : e;
-  }
+    if (!e.status && e.code !== 'nokey' && k < 4 && await vault.settleIn(20e3)) { progress(null); await wait(400 * k); continue; } // 下載到一半斷線：接上再抓
+    throw e.status || e.code === 'nokey' ? e : new Error('連不到家裡，遊戲還沒下載到這台');
+  } finally { clearTimeout(dog); }
 }
 
 // ---------- 存檔 ----------
@@ -272,7 +277,9 @@ async function main() {
   const known = sram || localStorage.getItem(`mypocket.sync.${id}`); // 上一版也存過
   if (!known) { // 這台沒玩過：一定要先問到家裡有沒有存檔，不然會從空的開始
     patience('正在向家裡拿存檔', 3000);
-    for (first = await home; !first.ok; first = await askHome()) {
+    first = await home;
+    for (let k = 1; !first.ok && !first.nokey && k < 4 && await vault.settleIn(20e3); k++) { await wait(300 * k); first = await askHome(); } // 剛好斷線：接上再問，不用跳出來
+    for (; !first.ok; first = await askHome()) {
       const v = await ask('拿不到家裡的存檔', '連不到家裡。現在開始會是全新的進度；之後連上，如果家裡有存檔會再問你。', [{ label: '再試一次', primary: true, value: 'again' }, { label: '直接玩', value: 'go' }, { label: '離開', value: 'leave' }]);
       if (v === 'leave') return exit();
       if (v === 'go') break;
@@ -305,7 +312,7 @@ function launch(blob, home) {
   window.EJS_onGameStart = () => begin(home, legacy).catch((e) => { console.error(e); reveal(); phase = 'play'; });
   setTimeout(() => { if (!emu()?.started) stuck('模擬器沒有打開'); }, 40000);
   const s = document.createElement('script');
-  s.src = './ejs/loader.js?v=2612222259';
+  s.src = './ejs/loader.js?v=2612222338';
   document.body.appendChild(s);
 }
 

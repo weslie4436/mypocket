@@ -6,13 +6,13 @@
 // 圖頁書（漫畫）：右翻書往右滑＝下一頁，新頁從翻的方向滑進來。
 //   整頁：整頁縮進螢幕。半頁：填滿螢幕，分兩段看（直拿時是左右兩半、右翻書右半先；橫拿時上下兩半）。
 // 手勢（單手拿也按得到）：點下半部哪裡都是下一頁；往回滑＝上一頁；點上半部叫出工具列（在下面：跳頁、返回、目錄、字級／顯示方式）。
-import { sfx } from './sfx.js?v=2612222259';
-import { esc, toast, goBack, hashParams, wait } from './ui.js?v=2612222259';
-import { ICON } from './icons.js?v=2612222259';
-import { particles } from './particles.js?v=2612222259';
-import { vault } from './vault.js?v=2612222259';
-import { library } from './library.js?v=2612222259';
-import { progress } from './progress.js?v=2612222259';
+import { sfx } from './sfx.js?v=2612222338';
+import { esc, toast, goBack, hashParams, wait } from './ui.js?v=2612222338';
+import { ICON } from './icons.js?v=2612222338';
+import { particles } from './particles.js?v=2612222338';
+import { vault } from './vault.js?v=2612222338';
+import { library } from './library.js?v=2612222338';
+import { progress } from './progress.js?v=2612222338';
 
 const SIZES = [17, 19, 22];
 const SIZE_NAMES = ['小', '中', '大'];
@@ -25,26 +25,24 @@ export function mount(el) {
   particles.scene('dust', () => ({ gain: 0 })); // 看書的時候背景不動
   let cleanup = () => {};
   let dead = false;
+  const say = (text) => { // 還沒打開、或打不開：說一句，留一顆鍵可以回去
+    if (dead) return;
+    el.innerHTML = `<div class="rd"><div class="empty">${esc(text)}<br><br><button class="btn" type="button" id="rdx">回書架</button></div></div>`;
+    el.querySelector('#rdx').onclick = () => goBack('books');
+  };
+  const slow = setTimeout(() => say('還在向家裡拿這本書，再等一下'), 5000);
   (async () => {
     const id = hashParams().get('b');
-    if (!library.books) await library.load('books');
-    const b = library.books?.books.find((x) => x.id === id);
+    await library.ready('books');
     if (dead) return;
-    if (!b) {
-      el.innerHTML = `<div class="rd"><div class="empty">${library.error.books ? esc(library.error.books) : '找不到這本書'}<br><br>
-        <button class="btn" type="button" id="rdx">回書架</button></div></div>`;
-      el.querySelector('#rdx').onclick = () => goBack('books');
-      return;
-    }
+    const b = library.books?.books.find((x) => x.id === id);
+    if (!b) throw new Error(library.books ? '找不到這本書' : library.error.books || '連不到家裡');
     try { await vault.ensureTicket(); } catch { /* 下面載入時會報錯 */ }
     if (dead) return;
-    cleanup = b.type === 'text' ? await textReader(el, b) : pageReader(el, b);
-  })().catch((e) => {
-    if (dead) return;
-    el.innerHTML = `<div class="rd"><div class="empty">${esc(e.message)}<br><br><button class="btn" type="button" id="rdx">回書架</button></div></div>`;
-    el.querySelector('#rdx').onclick = () => goBack('books');
-  });
-  return () => { dead = true; cleanup(); };
+    const close = b.type === 'text' ? await textReader(el, b, () => !dead) : pageReader(el, b);
+    if (dead) close(); else cleanup = close;
+  })().catch((e) => say(e.message)).finally(() => clearTimeout(slow));
+  return () => { dead = true; clearTimeout(slow); cleanup(); };
 }
 
 // ---------------------------------------------------------------- 共用外框
@@ -128,7 +126,7 @@ function loadBookFont(id) {
     fontCache.set(id, (async () => {
       try {
         const faces = await Promise.all([['r', '400'], ['b', '700']].map(async ([w, weight]) => {
-          const r = await vault.api(`/api/books/font/${id}?w=${w}`, { raw: true, timeout: 45000 });
+          const r = await vault.sure(`/api/books/font/${id}?w=${w}`, { raw: true, timeout: 45000 });
           if (!r.ok) throw new Error('font');
           const f = new FontFace(FONT, await r.arrayBuffer(), { weight });
           await f.load();
@@ -238,12 +236,13 @@ function tablesIn(rows) {
   return at;
 }
 
-async function textReader(el, b) {
+async function textReader(el, b, alive) {
   const [res, hasFont] = await Promise.all([
-    vault.api(`/api/books/text/${b.id}`, { raw: true, timeout: 60000 }),
+    vault.sure(`/api/books/text/${b.id}`, { raw: true, timeout: 60000 }, alive),
     Promise.race([loadBookFont(b.id), wait(20000).then(() => false)]),
   ]);
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || '拿不到這本書的文字');
+  if (!alive()) return () => {};
   const { text, paras, bold } = parseBook((await res.text()).replace(/\r\n?/g, '\n'));
   const family = hasFont ? `${FONT}, ${FALLBACK}` : FALLBACK;
   const ctl = frame(el, b, 'text');
@@ -720,20 +719,28 @@ async function textReader(el, b) {
     $('rjump').style.setProperty('--p', `${pages > 1 ? (page / (pages - 1)) * 100 : 100}%`);
     $('rjl').textContent = `${page + 1}／${pages}`;
   }
-  let busy = false;
+  // 翻到一半又點：記下最後要到哪一頁，動畫接著翻過去，連點幾下就翻幾頁
+  let goal = null, gone = false;
+  const step = (d) => turn((goal ?? page) + d, d);
   async function turn(to, dir) {
     if (to < 0) { toast('已經是第一頁'); return; }
     if (to >= pages) { toast('已經讀完了'); keep(1); return; }
-    if (busy) return;
-    busy = true;
     closeFig?.(true);
     sfx.move();
-    if (dir) await anim.animate([{ transform: 'translateX(0)', opacity: 1 }, { transform: `translateX(${-dir * 28}px)`, opacity: 0 }], { duration: 90, easing: 'ease-in', fill: 'forwards' }).finished;
-    page = to;
-    anchor = offOf(page);
-    paint();
-    if (dir) await anim.animate([{ transform: `translateX(${dir * 28}px)`, opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }], { duration: 150, easing: 'ease-out', fill: 'forwards' }).finished;
-    busy = false;
+    const moving = goal !== null;
+    goal = to;
+    if (moving) return;
+    do {
+      if (dir) await anim.animate([{ transform: 'translateX(0)', opacity: 1 }, { transform: `translateX(${-dir * 28}px)`, opacity: 0 }], { duration: 90, easing: 'ease-in', fill: 'forwards' }).finished;
+      if (gone) return;
+      dir = Math.sign(goal - page) || dir;
+      page = goal;
+      anchor = offOf(page);
+      paint();
+      if (dir) await anim.animate([{ transform: `translateX(${dir * 28}px)`, opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }], { duration: 150, easing: 'ease-out', fill: 'forwards' }).finished;
+      if (gone) return;
+    } while (goal !== page);
+    goal = null;
     keep(page === pages - 1 ? 1 : 0);
   }
   function relayout() {
@@ -772,14 +779,14 @@ async function textReader(el, b) {
         if (d.classList.contains('bad')) retryFig(d, L); else openFig(L, { x: e.clientX, y: e.clientY, box: d.getBoundingClientRect() });
         return;
       }
-      if (low) turn(page + 1, 1); else ctl.toggle();
+      if (low) step(1); else ctl.toggle();
     },
-    swipe: (d) => turn(page - d, -d),
+    swipe: (d) => step(-d),
   });
   const onKey = (e) => {
     if (e.target.closest('input')) return;
-    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); turn(page + 1, 1); }
-    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); turn(page - 1, -1); }
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); step(1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); step(-1); }
     else if (e.key === 'Escape') { if (closeFig) closeFig(); else if (!toc.hidden) toc.hidden = true; else { sfx.back(); goBack('books'); } e.stopImmediatePropagation(); }
   };
   document.addEventListener('keydown', onKey, true);
@@ -798,8 +805,9 @@ async function textReader(el, b) {
   relayout();
   // 測試用：自我檢查看得到
   window.__reader = { kind: 'text', font: hasFont, get page() { return page; }, get pages() { return pages; }, get anchor() { return anchor; },
-    get lines() { return lines; }, get avail() { return AVAIL; }, get x0() { return X0; }, get heads() { return heads; }, get len() { return LEN; }, lineText: (L) => text.slice(L.s, L.e), turn: (d) => turn(page + d, d), setSize: (k) => segs[k].click() };
+    get lines() { return lines; }, get avail() { return AVAIL; }, get x0() { return X0; }, get heads() { return heads; }, get len() { return LEN; }, lineText: (L) => text.slice(L.s, L.e), turn: step, setSize: (k) => segs[k].click() };
   return () => {
+    gone = true;
     offG();
     closeFig?.(true);
     document.removeEventListener('keydown', onKey, true);
@@ -823,17 +831,42 @@ function pageReader(el, b) {
   let leaf = saved ? saved.leaf : (b.famiDone ? 0 : b.famiLeaf || 0);
   leaf = Math.max(0, Math.min(N - 1, leaf || 0));
   let mode = localStorage.getItem(MODE_STORE) === 'half' ? 'half' : 'fit';
-  let img = null, geo = null, part = 0, busy = false, headT;
-  const url = (n) => vault.media(`/m/page/${b.id}/${n}`);
-  const cache = new Map();
-  function preload(n) {
-    if (n < 0 || n >= N || cache.has(n)) return;
-    const im = new Image();
+  let img = null, geo = null, part = 0, headT, waitT;
+  let goal = leaf, job = 0, busy = false; // goal＝正要翻過去的那一頁；busy＝那一頁還在讀；job＝第幾次翻，舊的作廢
+  // ---- 頁圖：看的這頁和前後幾頁先抓好。翻過去的取消，頻寬讓給現在這頁；抓失敗、停住的等家裡回話再抓 ----
+  const near = new Map(); // 第幾頁 → <img>
+  const STALL = 20000;
+  function fetchPage(n) {
+    let im = near.get(n);
+    if (im && !(im.complete && !im.naturalWidth)) return im; // 有了，或正在抓；抓失敗過的重來
+    im = new Image();
     im.decoding = 'async';
-    im.src = url(n);
-    cache.set(n, im);
-    if (cache.size > 8) cache.delete(cache.keys().next().value);
+    im.fetchPriority = n === goal ? 'high' : 'low';
+    im.src = vault.media(`/m/page/${b.id}/${n}`);
+    near.set(n, im);
+    return im;
   }
+  function drop(n, im = near.get(n)) {
+    if (im && !im.complete) im.src = '';
+    if (near.get(n) === im) near.delete(n);
+  }
+  async function pull(n, alive) {
+    for (let k = 1; ; k++) {
+      const im = fetchPage(n);
+      if (!im.complete) {
+        await new Promise((r) => { const t = setTimeout(r, STALL); for (const ev of ['load', 'error']) im.addEventListener(ev, () => { clearTimeout(t); r(); }, { once: true }); });
+      }
+      if (!alive()) return null;
+      if (im.complete && im.naturalWidth) { await im.decode?.().catch(() => {}); return im; }
+      drop(n, im);
+      if (k >= 3) throw new Error('這一頁拿不到');
+      await vault.settle();
+      await vault.ensureTicket(60e3).catch(() => {});
+      await wait(400 * k);
+      if (!alive()) return null;
+    }
+  }
+  const still = () => { clearTimeout(waitT); $('rwait').hidden = true; };
   // 幾何：整頁＝contain；半頁＝cover，多出來的那一邊分段看
   function geometry(im) {
     const W = stage.clientWidth, H = stage.clientHeight;
@@ -875,23 +908,27 @@ function pageReader(el, b) {
   async function show(n, dir = 0, atEnd = false) {
     if (n < 0) { toast('已經是第一頁'); return; }
     if (n >= N) { toast('已經是最後一頁'); progress.set('book', b.id, { leaf: N - 1, pages: N, done: 1 }); return; }
-    if (busy) return;
+    const me = ++job;
+    goal = n;
     busy = true;
-    const im = cache.get(n) || new Image();
-    if (!cache.has(n)) { im.src = url(n); cache.set(n, im); }
-    const wt = setTimeout(() => { $('rwait').hidden = false; }, 300);
+    if (dir) sfx.move();
+    for (const k of [...near.keys()]) if (k < n - 2 || k > n + 3) drop(k);
+    clearTimeout(waitT);
+    waitT = setTimeout(() => { $('rwait').hidden = false; }, 300);
+    let im;
     try {
-      if (!im.complete || !im.naturalWidth) await new Promise((ok, bad) => { im.onload = ok; im.onerror = () => bad(new Error('這一頁拿不到')); });
-      await im.decode?.().catch(() => {});
+      im = await pull(n, () => me === job);
     } catch (e) {
-      clearTimeout(wt); $('rwait').hidden = true; busy = false;
-      cache.delete(n);
+      if (me !== job) return;
+      goal = leaf;
+      busy = false;
+      still();
       toast(vault.online === false ? '家裡離線，書頁拿不到' : e.message, true);
-      vault.ensureTicket(3 * 3600e3).catch(() => {});
       return;
     }
-    clearTimeout(wt);
-    $('rwait').hidden = true;
+    if (me !== job || !im) return; // 又翻了一頁，或已經離開
+    busy = false;
+    still();
     const next = im.cloneNode();
     next.className = 'rd-img';
     next.alt = `第 ${n + 1} 頁`;
@@ -907,18 +944,23 @@ function pageReader(el, b) {
     if (dir && old) {
       // 新頁從翻的方向滑進來：右翻書的下一頁從左邊進來
       const from = (rtl ? -1 : 1) * dir * stage.clientWidth * 0.35;
-      sfx.move();
       next.animate([{ translate: `${from}px 0`, opacity: 0.2 }, { translate: '0 0', opacity: 1 }], { duration: 160, easing: 'ease-out' });
       old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' });
-      await wait(165);
-    }
-    old?.remove();
-    busy = false;
+      setTimeout(() => old.remove(), 165);
+    } else old?.remove();
     progress.set('book', b.id, { leaf, pages: N, done: leaf === N - 1 ? 1 : 0 });
-    for (const k of [n + 1, n + 2, n - 1]) preload(k);
+    for (const k of [n + 1, n + 2, n - 1]) if (k >= 0 && k < N) fetchPage(k);
   }
-  function next() { if (geo && part < geo.n - 1) { part++; place(img, geo, part, true); sfx.move(); } else show(leaf + 1, 1); }
-  function prev() { if (geo && part > 0) { part--; place(img, geo, part, true); sfx.move(); } else show(leaf - 1, -1, true); }
+  // 那一頁還沒來又翻：連翻就直接往更後面去；已經寫著「讀取中」就不理（多半是急著再點，不要跳過沒看到的頁），往回翻＝不去了。
+  // 剛打開的第一頁拿不到時，點一下＝再拿一次
+  function going(d) {
+    if (!busy) { if (img) return false; show(leaf); }
+    else if (img && $('rwait').hidden) show(goal + d, d, d < 0);
+    else if (img && d === Math.sign(leaf - goal)) { job++; goal = leaf; busy = false; still(); }
+    return true;
+  }
+  function next() { if (going(1)) return; if (geo && part < geo.n - 1) { part++; place(img, geo, part, true); sfx.move(); } else show(leaf + 1, 1); }
+  function prev() { if (going(-1)) return; if (geo && part > 0) { part--; place(img, geo, part, true); sfx.move(); } else show(leaf - 1, -1, true); }
 
   $('ropts').innerHTML = `<div class="rd-seg" role="group" aria-label="顯示方式"><button class="chip" data-m="fit" type="button">整頁</button><button class="chip" data-m="half" type="button">半頁</button></div>`;
   const segs = [...el.querySelectorAll('.rd-seg .chip')];
@@ -947,8 +989,11 @@ function pageReader(el, b) {
   const ro = new ResizeObserver(onResize);
   ro.observe(stage);
   show(leaf);
-  window.__reader = { kind: 'pages', get page() { return leaf; }, get pages() { return N; }, get part() { return part; }, get parts() { return geo?.n || 1; }, next, prev, setMode: (m) => segs.find((s) => s.dataset.m === m)?.click() };
+  window.__reader = { kind: 'pages', get goal() { return goal; }, get page() { return leaf; }, get pages() { return N; }, get part() { return part; }, get parts() { return geo?.n || 1; }, next, prev, setMode: (m) => segs.find((s) => s.dataset.m === m)?.click() };
   return () => {
+    job++;
+    clearTimeout(waitT);
+    for (const k of [...near.keys()]) drop(k);
     offG();
     clearTimeout(headT);
     document.removeEventListener('keydown', onKey, true);

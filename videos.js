@@ -1,16 +1,16 @@
 // 影片：串流平台式，大預覽＋分列。點哪部就從上次看到的地方播。
 // 播放器（#v=watch&w=<id>）蓋滿整個畫面，控制全在下緣：返回、退 10 秒、播放、進 10 秒、更多（字幕、從頭、全螢幕）。
 // 點畫面叫出／藏起控制；兩側點兩下倒轉／快轉 10 秒；MV 播完自動接下一部；離開記住看到哪。
-import { sfx } from './sfx.js?v=2612222259';
-import { esc, toast, go, goBack, fmtTime, menu, clamp } from './ui.js?v=2612222259';
-import { vault } from './vault.js?v=2612222259';
-import { library } from './library.js?v=2612222259';
-import { progress } from './progress.js?v=2612222259';
-import { player } from './player.js?v=2612222259';
-import { covers } from './covers.js?v=2612222259';
-import { mender } from './mend.js?v=2612222259';
-import { particles } from './particles.js?v=2612222259';
-import { ICON } from './icons.js?v=2612222259';
+import { sfx } from './sfx.js?v=2612222338';
+import { esc, toast, go, goBack, fmtTime, menu, clamp } from './ui.js?v=2612222338';
+import { vault } from './vault.js?v=2612222338';
+import { library } from './library.js?v=2612222338';
+import { progress } from './progress.js?v=2612222338';
+import { player } from './player.js?v=2612222338';
+import { covers } from './covers.js?v=2612222338';
+import { mender } from './mend.js?v=2612222338';
+import { particles } from './particles.js?v=2612222338';
+import { ICON } from './icons.js?v=2612222338';
 
 const SUB_STORE = 'mypocket.subLang';
 const LAST = 'mypocket.lastVideo';
@@ -89,22 +89,24 @@ export function mountPlayer(el, { params }) {
   particles.scene('dust', () => ({ gain: 0 }));
   let view = null, dead = false;
   const find = (id) => library.videos?.videos.find((x) => x.id === id);
+  const say = (text) => { // 還沒好、或播不了：說一句，留一顆鍵可以回去
+    if (dead || view) return;
+    el.innerHTML = `<div class="vp"><div class="empty">${esc(text)}<br><br><button class="btn" id="vpx" type="button">回影片</button></div></div>`;
+    el.querySelector('#vpx').onclick = () => goBack('videos');
+  };
+  const slow = setTimeout(() => say('還在向家裡拿影片，再等一下'), 5000);
   (async () => {
-    if (!library.videos) await library.load('videos');
+    if (!library.videos) await library.ready('videos'); // 有清單就不要停，下面說的「同步」才成立
     const v = find(params.get('w'));
     if (dead) return;
-    if (!v?.ready) {
-      el.innerHTML = `<div class="vp"><div class="empty">${v ? '這部還在家裡轉成手機格式' : '找不到這部影片'}<br><br><button class="btn" id="vpx" type="button">回影片</button></div></div>`;
-      el.querySelector('#vpx').onclick = () => goBack('videos');
-      return;
-    }
+    if (!v?.ready) throw new Error(v ? '這部還在家裡轉成手機格式' : library.videos ? '找不到這部影片' : library.error.videos || '連不到家裡');
     // 票先備好才播得了；票夠久就同步往下走，iPhone 才認得這是手指點出來的播放
     if (!vault.ticketNow()) await vault.ensureTicket().catch(() => {});
     if (dead) return;
     view = playerView(el, v);
     vault.ensureTicket(3 * 3600e3).catch(() => {});
-  })().catch((e) => { el.innerHTML = `<div class="vp"><div class="empty">${esc(e.message)}</div></div>`; });
-  return { update(p) { const v = find(p.get('w')); if (v && view) view.load(v); }, unmount() { dead = true; view?.destroy(); } };
+  })().catch((e) => say(e.message)).finally(() => clearTimeout(slow));
+  return { update(p) { const v = find(p.get('w')); if (v && view) view.load(v); }, unmount() { dead = true; clearTimeout(slow); view?.destroy(); } };
 }
 
 function playerView(el, first) {
@@ -189,7 +191,7 @@ function playerView(el, first) {
   async function loadSubs(of) {
     for (const s of of.subs) {
       try {
-        const r = await vault.api(`/api/videos/sub/${of.id}?lang=${encodeURIComponent(s.lang)}`, { raw: true });
+        const r = await vault.sure(`/api/videos/sub/${of.id}?lang=${encodeURIComponent(s.lang)}`, { raw: true }, () => v === of && !ac.signal.aborted);
         if (!r.ok) continue;
         const text = await r.text();
         if (v !== of || ac.signal.aborted) return;
@@ -198,10 +200,11 @@ function playerView(el, first) {
         video.appendChild(Object.assign(document.createElement('track'), { kind: 'subtitles', label: s.name, srclang: s.lang, src: u }));
       } catch { /* 沒字幕照樣播 */ }
     }
+    if (v !== of || ac.signal.aborted) return;
     const want = localStorage.getItem(SUB_STORE) ?? 'zh-TW';
     setSub(of.subs.findIndex((s) => s.lang === want));
   }
-  function setSub(k) { subIdx = k; [...video.textTracks].forEach((t, i) => { t.mode = i === k ? 'showing' : 'disabled'; }); }
+  function setSub(k) { subIdx = k; for (const t of video.textTracks) t.mode = k >= 0 && t.language === v.subs[k].lang ? 'showing' : 'disabled'; }
 
   // ---- 影片事件 ----
   on('loadedmetadata', () => { if (startAt) { video.currentTime = startAt; flash(`<span>從 ${fmtTime(startAt)} 接著看</span>`); startAt = 0; } paintTime(); });
