@@ -1,23 +1,23 @@
 // 口袋門面外殼：換頁（網址 # 的 v＝畫面）、最下面一列（返回、分頁）、播放條、連線提示。
 // 整個門面是單頁：離開音樂頁歌不能停，所以只有進遊戲（play.html）才整頁跳轉。
-import { $, toast, go, goBack, setNav, hashParams, closeSheet, sheetOpen } from './ui.js?v=2612222038';
-import './no_zoom.js?v=2612222038';
-import { sfx } from './sfx.js?v=2612222038';
-import { vault, startPing } from './vault.js?v=2612222038';
-import { player } from './player.js?v=2612222038';
-import { crate } from './crate.js?v=2612222038';
-import { library } from './library.js?v=2612222038';
-import { saves } from './saves.js?v=2612222038';
-import { covers } from './covers.js?v=2612222038';
-import { particles } from './particles.js?v=2612222038';
-import { ICON } from './icons.js?v=2612222038';
-import * as home from './home.js?v=2612222038';
-import * as music from './music.js?v=2612222038';
-import * as games from './games.js?v=2612222038';
-import * as settings from './settings.js?v=2612222038';
-import * as books from './books.js?v=2612222038';
-import * as reader from './reader.js?v=2612222038';
-import * as videos from './videos.js?v=2612222038';
+import { $, toast, go, goBack, setNav, hashParams, closeSheet, sheetOpen } from './ui.js?v=2612222044';
+import './no_zoom.js?v=2612222044';
+import { sfx } from './sfx.js?v=2612222044';
+import { vault, startPing } from './vault.js?v=2612222044';
+import { player } from './player.js?v=2612222044';
+import { crate } from './crate.js?v=2612222044';
+import { library } from './library.js?v=2612222044';
+import { saves } from './saves.js?v=2612222044';
+import { covers } from './covers.js?v=2612222044';
+import { particles } from './particles.js?v=2612222044';
+import { ICON } from './icons.js?v=2612222044';
+import * as home from './home.js?v=2612222044';
+import * as music from './music.js?v=2612222044';
+import * as games from './games.js?v=2612222044';
+import * as settings from './settings.js?v=2612222044';
+import * as books from './books.js?v=2612222044';
+import * as reader from './reader.js?v=2612222044';
+import * as videos from './videos.js?v=2612222044';
 
 // mount(el, {slot, params, first}) 回傳離開時要叫的函式，或 {update(params), unmount}：同一頁只換參數時叫 update，不重畫
 const VIEWS = {
@@ -217,4 +217,4 @@ window.addEventListener('pageshow', (e) => { if (e.persisted) checkUpdate(); });
 
 window.__pocket = { player, crate, particles, library, vault, go }; // 測試用
 // ?selftest：自動測音樂流程（cairn/PLAN.md 階段 2 驗收）
-if (new URLSearchParams(location.search).has('selftest')) import('./selftest.js?v=2612222038').then((m) => m.run());
+if (new URLSearchParams(location.search).has('selftest')) import('./selftest.js?v=2612222044').then((m) => m.run());

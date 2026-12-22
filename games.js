@@ -1,15 +1,15 @@
 // GBA：唱片式封面牆（排法在 coverflow.js）。上次玩的排第一，往右是更早玩的，頭尾相接。
 // 點中間那張或「開始」就進遊戲（play.html）；音樂自動暫停，不問。
-import { sfx } from './sfx.js?v=2612222038';
-import { $, esc, wait } from './ui.js?v=2612222038';
-import { vault } from './vault.js?v=2612222038';
-import { player } from './player.js?v=2612222038';
-import { library } from './library.js?v=2612222038';
-import { covers } from './covers.js?v=2612222038';
-import { saves } from './saves.js?v=2612222038';
-import { coverflow } from './coverflow.js?v=2612222038';
-import { particles } from './particles.js?v=2612222038';
-import { ICON } from './icons.js?v=2612222038';
+import { sfx } from './sfx.js?v=2612222044';
+import { $, esc, wait } from './ui.js?v=2612222044';
+import { vault } from './vault.js?v=2612222044';
+import { player } from './player.js?v=2612222044';
+import { library } from './library.js?v=2612222044';
+import { covers } from './covers.js?v=2612222044';
+import { saves } from './saves.js?v=2612222044';
+import { coverflow } from './coverflow.js?v=2612222044';
+import { particles } from './particles.js?v=2612222044';
+import { ICON } from './icons.js?v=2612222044';
 
 const RECENT = 'mypocket.recentGames';
 const FIND_AT = 30; // 超過這麼多款才需要搜尋
@@ -94,7 +94,7 @@ export function mount(el) {
     const card = flow.card()?.querySelector('.g-cv'), r = card?.getBoundingClientRect(), v = $('sky').getBoundingClientRect();
     card?.animate([{ transform: 'none', filter: 'none' }, { transform: 'scale(1.7)', filter: 'brightness(1.9)' }], { duration: 360, easing: 'cubic-bezier(.55,0,.8,.4)', fill: 'forwards' });
     if (r) particles.burst(r.left - v.left + r.width / 2, r.top - v.top + r.height / 2, { n: 70, power: 330, up: 0.15, size: 3, life: 0.9 });
-    q('gwo').animate([{ opacity: 0 }, { opacity: 0.95 }], { duration: 360, easing: 'ease-in', fill: 'forwards' });
+    q('gwo').classList.add('on');
     await wait(370);
     location.href = playUrl(g.id);
   }
@@ -110,7 +110,9 @@ export function mount(el) {
   const awake = (e) => {
     if (!e.persisted) return;
     going = false;
-    q('gwo').getAnimations().forEach((a) => a.cancel());
+    const w = q('gwo'), fresh = w.cloneNode(); // 換一塊新的：退回來時瀏覽器可能把動畫清掉、卻把白光留在最後一格
+    fresh.className = 'whiteout';
+    w.replaceWith(fresh);
     render();
     library.load('games');
     if (wasPlaying) { wasPlaying = false; player.audio.play().then(() => { player.wantPlay = true; }).catch(() => {}); }

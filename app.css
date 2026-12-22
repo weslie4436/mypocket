@@ -313,6 +313,7 @@ button.row { padding: 6px 12px; }
 .b-acts .g-go { min-width: 140px; }
 .b-set { min-width: 0; min-height: 54px; padding: 0 12px; font-size: 14px; }
 .whiteout { position: absolute; inset: 0; background: #e8fbff; opacity: 0; pointer-events: none; z-index: 31; }
+.whiteout.on { opacity: .95; transition: opacity 360ms ease-in; }
 
 /* ================= 基地 ================= */
 .base-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #070b0c; }

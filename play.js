@@ -2,14 +2,14 @@
 // 進來：停在上次離開的那一格，手指一碰就繼續；第一次玩就直接開機。
 // 離開、切到別的 App、鎖定手機：自動記住當下的畫面。先存這台，再傳回家（saves.js）。
 // 遊戲裡自己存的檔以家裡為準（D6）；兩邊都變過才問要用哪一份。
-import { $, esc, sheet, ask, toast, wait, hashParams } from './ui.js?v=2612222038';
-import './no_zoom.js?v=2612222038';
-import { vault } from './vault.js?v=2612222038';
-import { covers } from './covers.js?v=2612222038';
-import { ICON } from './icons.js?v=2612222038';
-import { saves, sha1, zip, canZip, stateOf } from './saves.js?v=2612222038';
-import { KEYS, keysFor, gestures, codeOf } from './gba_keys.js?v=2612222038';
-import { createPad } from './gba_pad.js?v=2612222038';
+import { $, esc, sheet, ask, toast, wait, hashParams } from './ui.js?v=2612222044';
+import './no_zoom.js?v=2612222044';
+import { vault } from './vault.js?v=2612222044';
+import { covers } from './covers.js?v=2612222044';
+import { ICON } from './icons.js?v=2612222044';
+import { saves, sha1, zip, canZip, stateOf } from './saves.js?v=2612222044';
+import { KEYS, keysFor, gestures, codeOf } from './gba_keys.js?v=2612222044';
+import { createPad } from './gba_pad.js?v=2612222044';
 
 const EJS = { b: 0, select: 2, start: 3, up: 4, down: 5, left: 6, right: 7, a: 8, l: 10, r: 11 };
 const DIRS = new Set(['up', 'down', 'left', 'right']);
@@ -295,7 +295,7 @@ function launch(blob, home) {
   window.EJS_onGameStart = () => begin(home, legacy).catch((e) => { console.error(e); reveal(); phase = 'play'; });
   setTimeout(() => { if (!emu()?.started) stuck('模擬器沒有打開'); }, 40000);
   const s = document.createElement('script');
-  s.src = './ejs/loader.js?v=2612222038';
+  s.src = './ejs/loader.js?v=2612222044';
   document.body.appendChild(s);
 }
 
