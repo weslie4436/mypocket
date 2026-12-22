@@ -1,7 +1,7 @@
 // 封面：抓過一次就留在這台（Cache Storage）。
 // 媒體票每天換，直接用網址的話每天都要重抓一輪；這裡用「封面代號＠大小」當鑰匙，換票、換隧道都不用重來，離線也看得到。
 // 也順便算出每張封面的主色，給粒子染色。
-import { vault } from './vault.js?v=2612221916';
+import { vault } from './vault.js?v=2612222038';
 
 const STORE = 'mypocket-covers-1';
 const LANES = 6; // 同時向家裡拿幾張
@@ -26,8 +26,14 @@ async function blobOf(key) {
   const hit = await c?.match(name).catch(() => null);
   if (hit) return hit.blob();
   await vault.ensureTicket(60e3);
-  const res = await lane(() => fetch(vault.cover(id, size)));
-  if (!res.ok) throw new Error(`cover ${res.status}`);
+  // 家裡一時忙不過來就等一下再要，不要留一格空的
+  let res;
+  for (let i = 0; ; i++) {
+    res = await lane(() => fetch(vault.cover(id, size))).catch(() => null);
+    if (res?.ok) break;
+    if (i >= 2 || res?.status === 404) throw new Error(`cover ${res?.status || '連不到'}`);
+    await new Promise((r) => setTimeout(r, 700 * (i + 1)));
+  }
   const blob = await res.blob();
   c?.put(name, new Response(blob, { headers: { 'Content-Type': blob.type || 'image/jpeg' } })).catch(() => {});
   return blob;

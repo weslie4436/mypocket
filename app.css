@@ -54,13 +54,14 @@ button:focus-visible, .lyr:focus-visible { outline: 2px solid var(--inv); outlin
 .dock-back:active { color: var(--ink); background: var(--inv); }
 .slot { flex: 1; min-width: 0; display: flex; align-items: stretch; }
 .slot .gap { flex: 1; }
-.tab { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--holo-2); font-size: 11px; letter-spacing: .06em; position: relative; }
+.tab { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--holo-2); font-size: 12px; letter-spacing: .06em; position: relative; }
 .tab .ic { width: 23px; height: 23px; }
 .tab.on { color: var(--text); }
 .tab.on::before { content: ""; position: absolute; left: 26%; right: 26%; top: -1px; height: 3px; background: var(--inv); box-shadow: 0 0 10px var(--holo); }
 .tab.txt { font-size: 15px; letter-spacing: .04em; }
 .tab.only { flex: none; width: 58px; color: var(--holo); }
 .tab.only .ic { width: 26px; height: 26px; }
+@media (max-width: 340px) { .tab.only { width: 44px; } }
 .tab.hot { color: #ff7d92; }
 .app[data-hand="right"] .dock { flex-direction: row-reverse; }
 
@@ -69,7 +70,7 @@ button:focus-visible, .lyr:focus-visible { outline: 2px solid var(--inv); outlin
   background: var(--inv); color: var(--ink); box-shadow: 0 0 16px rgba(159,231,255,.34); }
 .app[data-hand="right"] .mini { margin: 0 62px 0 10px; }
 .app.has-slot .mini { grid-row: 2; margin: 0 10px 7px; height: 54px; }
-.mini-fold { flex: none; width: 38px; height: 100%; display: flex; align-items: center; justify-content: center; border-right: 1px solid rgba(8,22,26,.2); }
+.mini-fold { flex: none; width: 44px; height: 100%; display: flex; align-items: center; justify-content: center; border-right: 1px solid rgba(8,22,26,.2); }
 .mini-fold::before { content: ""; width: 9px; height: 9px; border: solid var(--ink); border-width: 0 2.5px 2.5px 0; transform: translateY(-2px) rotate(45deg); }
 .mini-open { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 10px; padding-left: 7px; text-align: left; }
 .mini-cover { flex: none; width: 40px; height: 40px; background: #0b2029 center/cover no-repeat; }
@@ -117,7 +118,7 @@ button:focus-visible, .lyr:focus-visible { outline: 2px solid var(--inv); outlin
 .search { width: 100%; height: 46px; padding: 0 14px; background: rgba(9,30,39,.86); border: 1px solid var(--holo-3); border-radius: 0; color: var(--text); font-size: 17px; outline: none; -webkit-appearance: none; }
 .search:focus { border-color: var(--holo); }
 .search::placeholder { color: var(--holo-3); }
-.tag { display: inline-block; padding: 1px 5px; font-size: 11px; font-weight: 700; color: var(--ink); background: var(--amber); letter-spacing: .04em; }
+.tag { display: inline-block; padding: 1px 5px; font-size: 12px; font-weight: 700; color: var(--ink); background: var(--amber); letter-spacing: .04em; }
 .empty { padding: 40px 14px; text-align: center; color: var(--holo-2); font-size: 15px; line-height: 1.8; }
 .sec { padding: 16px 12px 6px; font-size: 13px; font-weight: 600; color: var(--holo-2); letter-spacing: .1em; }
 
@@ -145,7 +146,7 @@ button:focus-visible, .lyr:focus-visible { outline: 2px solid var(--inv); outlin
   -webkit-box-reflect: below 3px linear-gradient(transparent 70%, rgba(255,255,255,.2)); }
 .g-cv img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; -webkit-user-drag: none; }
 .g-cv .ph { padding: 12px; text-align: center; color: var(--holo-2); font-size: 16px; font-weight: 700; line-height: 1.45; }
-.g-cv .ph small { display: block; margin-top: 8px; font-family: var(--mono); font-size: 11px; color: var(--holo-3); font-weight: 400; }
+.g-cv .ph small { display: block; margin-top: 8px; font-family: var(--mono); font-size: 12px; color: var(--holo-3); font-weight: 400; }
 .cf-card.on .g-cv { border-color: var(--holo); }
 .cf-dim { position: absolute; inset: 0; background: #02070b; opacity: 0; pointer-events: none; }
 .cf-sw { position: absolute; top: -10%; bottom: -10%; left: 0; width: 38%; background: linear-gradient(90deg, transparent, rgba(220,248,255,.42), transparent); opacity: 0; pointer-events: none; }
@@ -168,12 +169,13 @@ button:focus-visible, .lyr:focus-visible { outline: 2px solid var(--inv); outlin
 .w-acts .btn.go .ic { width: 28px; height: 28px; }
 
 /* 位置條、進度條 */
-.range { width: 100%; height: 34px; display: block; -webkit-appearance: none; appearance: none; background: transparent; touch-action: none; }
+.range { width: 100%; height: 44px; display: block; -webkit-appearance: none; appearance: none; background: transparent; touch-action: none; }
 .range::-webkit-slider-runnable-track { height: 3px; background: linear-gradient(90deg, var(--holo) var(--p, 0%), rgba(159,231,255,.2) var(--p, 0%)); }
 .range::-moz-range-track { height: 3px; background: rgba(159,231,255,.2); }
 .range::-moz-range-progress { height: 3px; background: var(--holo); }
 .range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7.5px; background: var(--inv); border: 0; }
 .range::-moz-range-thumb { width: 18px; height: 18px; background: var(--inv); border: 0; border-radius: 0; }
+.cf-pos .range { margin: -5px 0; } /* 摸得到的範圍加大，版面不動 */
 .cf-pos .range::-webkit-slider-runnable-track { background: rgba(159,231,255,.2); }
 .cf-pos .range::-webkit-slider-thumb { width: 34px; height: 9px; margin-top: -3px; }
 
@@ -220,7 +222,7 @@ button.row { padding: 6px 12px; }
 .row.plain .row-main { min-height: 54px; }
 .row.plain .tx b span { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
 .row .tx small { font-size: 13px; color: var(--holo-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lrc { flex: none; font-style: normal; font-weight: 400; font-size: 10px; color: var(--amber); border: 1px solid rgba(232,176,64,.6); padding: 0 3px; margin-left: 6px; }
+.lrc { flex: none; font-style: normal; font-weight: 400; font-size: 12px; line-height: 1.25; color: var(--amber); border: 1px solid rgba(232,176,64,.6); padding: 0 3px; margin-left: 6px; }
 .row-main:active, button.row:active, .row-more:active { background: rgba(159,231,255,.16); }
 /* 正在播的那首在播放條上（反白、常駐），清單裡不重複；播放條收合時才回到清單裡 */
 .app[data-mini="bar"] .view .song.cur:not(:only-child) { display: none; }
@@ -327,6 +329,7 @@ button.row { padding: 6px 12px; }
 .seg { flex: none; display: flex; border: 1px solid var(--holo-3); }
 .seg button { min-width: 62px; height: 44px; padding: 0 12px; font-size: 15px; color: var(--holo-2); }
 .seg button + button { border-left: 1px solid var(--holo-line); }
+@media (max-width: 340px) { .st-row .seg button { min-width: 0; padding: 0 10px; } }
 .seg button[aria-pressed="true"] { background: var(--inv); color: var(--ink); font-weight: 700; }
 .switch i { flex: none; width: 52px; height: 30px; border: 1px solid var(--holo-3); position: relative; }
 .switch i::after { content: ""; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; background: var(--holo-3); transition: left 120ms; }
@@ -441,7 +444,7 @@ button.row { padding: 6px 12px; }
 .v-th { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; background: #0a1b24; border: 1px solid rgba(159,231,255,.3); }
 .v-im { position: absolute; inset: 0; background: center/cover no-repeat; }
 .v-ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 8px; text-align: center; font-size: 13px; color: var(--holo-2); }
-.v-dur { position: absolute; right: 4px; bottom: 6px; padding: 1px 5px; font-size: 11px; background: rgba(4,8,11,.8); color: var(--text); }
+.v-dur { position: absolute; right: 4px; bottom: 6px; padding: 1px 5px; font-size: 12px; background: rgba(4,8,11,.8); color: var(--text); }
 .v-th > b { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--inv); }
 .v-nm { display: block; margin-top: 7px; font-size: 15px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .v-card small { display: block; margin-top: 2px; font-size: 12px; color: var(--holo-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

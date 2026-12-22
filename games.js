@@ -1,14 +1,15 @@
 // GBA：唱片式封面牆（排法在 coverflow.js）。上次玩的排第一，往右是更早玩的，頭尾相接。
 // 點中間那張或「開始」就進遊戲（play.html）；音樂自動暫停，不問。
-import { sfx } from './sfx.js?v=2612221916';
-import { $, esc, wait } from './ui.js?v=2612221916';
-import { vault } from './vault.js?v=2612221916';
-import { player } from './player.js?v=2612221916';
-import { library } from './library.js?v=2612221916';
-import { covers } from './covers.js?v=2612221916';
-import { coverflow } from './coverflow.js?v=2612221916';
-import { particles } from './particles.js?v=2612221916';
-import { ICON } from './icons.js?v=2612221916';
+import { sfx } from './sfx.js?v=2612222038';
+import { $, esc, wait } from './ui.js?v=2612222038';
+import { vault } from './vault.js?v=2612222038';
+import { player } from './player.js?v=2612222038';
+import { library } from './library.js?v=2612222038';
+import { covers } from './covers.js?v=2612222038';
+import { saves } from './saves.js?v=2612222038';
+import { coverflow } from './coverflow.js?v=2612222038';
+import { particles } from './particles.js?v=2612222038';
+import { ICON } from './icons.js?v=2612222038';
 
 const RECENT = 'mypocket.recentGames';
 const FIND_AT = 30; // 超過這麼多款才需要搜尋
@@ -42,7 +43,7 @@ export function mount(el) {
   const q = (id) => el.querySelector(`#${id}`);
   const info = q('gi'), qi = q('gq');
   qi.value = ui.q;
-  let list = [], flow = null, going = false;
+  let list = [], flow = null, going = false, wasPlaying = false, waiting = new Map();
 
   function ordered() {
     const all = library.games?.games || [], ids = recentIds();
@@ -76,7 +77,8 @@ export function mount(el) {
     const g = list[i];
     if (!g) return;
     ui.id = g.id;
-    info.innerHTML = `<h2>${esc(g.name)}</h2><p>${g.saveTime ? `上次存檔 ${whenText(g.saveTime)}` : ''}</p>`;
+    const left = vault.online === false && waiting.has(g.id); // 平常傳得很快，連不到家裡才需要說
+    info.innerHTML = `<h2>${esc(g.name)}</h2><p>${left ? '存檔還在這台，連上家裡就會傳' : g.saveTime ? `上次玩 ${whenText(g.saveTime)}` : ''}</p>`;
   }
 
   async function launch() {
@@ -84,9 +86,11 @@ export function mount(el) {
     if (!g || going) return;
     going = true;
     sfx.launch();
-    if (player.playing) { player.wantPlay = false; player.audio.pause(); }
+    wasPlaying = player.playing;
+    if (wasPlaying) { player.wantPlay = false; player.audio.pause(); }
     player.save();
     pushRecent(g.id);
+    sessionStorage.setItem('mypocket.wall', '1'); // 遊戲離開時退回這一頁，不用重新載入
     const card = flow.card()?.querySelector('.g-cv'), r = card?.getBoundingClientRect(), v = $('sky').getBoundingClientRect();
     card?.animate([{ transform: 'none', filter: 'none' }, { transform: 'scale(1.7)', filter: 'brightness(1.9)' }], { duration: 360, easing: 'cubic-bezier(.55,0,.8,.4)', fill: 'forwards' });
     if (r) particles.burst(r.left - v.left + r.width / 2, r.top - v.top + r.height / 2, { n: 70, power: 330, up: 0.15, size: 3, life: 0.9 });
@@ -94,8 +98,23 @@ export function mount(el) {
     await wait(370);
     location.href = playUrl(g.id);
   }
-  // 從遊戲用左緣滑回來時，瀏覽器會把這一頁原樣還回來：白光要退掉
-  const awake = (e) => { if (e.persisted) { going = false; q('gwo').getAnimations().forEach((a) => a.cancel()); render(); } };
+  // 清單更新：順序和封面都沒變就只換文字，不重排
+  const same = (a, b) => a.length === b.length && a.every((g, i) => g.id === b[i].id && g.name === b[i].name && g.coverId === b[i].coverId);
+  async function refresh() {
+    const next = ordered();
+    if (flow && same(list, next)) list = next; else render();
+    waiting = await saves.waiting();
+    if (flow) paintInfo(flow.sel);
+  }
+  // 從遊戲回來，瀏覽器會把這一頁原樣還回來：白光退掉、剛玩的排第一、存檔時間重拿；進遊戲前在播的音樂接著播（手機不准就維持暫停）
+  const awake = (e) => {
+    if (!e.persisted) return;
+    going = false;
+    q('gwo').getAnimations().forEach((a) => a.cancel());
+    render();
+    library.load('games');
+    if (wasPlaying) { wasPlaying = false; player.audio.play().then(() => { player.wantPlay = true; }).catch(() => {}); }
+  };
   window.addEventListener('pageshow', awake);
 
   q('ggo').onclick = launch;
@@ -107,7 +126,7 @@ export function mount(el) {
     if (k) { e.preventDefault(); flow.step(k); } else if (e.key === 'Enter') { e.preventDefault(); launch(); }
   };
   document.addEventListener('keydown', onKey);
-  const off = library.on((k) => { if (k === 'games') render(); });
+  const off = library.on((k) => { if (k === 'games') refresh(); });
   render();
   library.load('games');
   particles.scene('floor', floorAt(() => flow, q('gs'), info));

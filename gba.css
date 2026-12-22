@@ -1,0 +1,109 @@
+/* 遊戲頁：上面是遊戲畫面（貼頂、3:2），下面整片是控制器。按鍵圖沿用原本那一套霧黑實體鍵。 */
+.app.gba { display: flex; flex-direction: column; padding: var(--sat) 0 0; background: #05090c; --key: 66px; }
+.app.gba::after { display: none; } /* 掃描線不要疊在遊戲上 */
+.app.gba .sheet { max-height: 94%; }
+.leaving .g-screen, .leaving .ctl { transition: opacity .16s, filter .16s; opacity: .25; filter: brightness(1.6); }
+
+.g-screen { position: relative; flex: none; width: min(100%, 84cqh); margin: 0 auto; aspect-ratio: 3 / 2; background: #000; overflow: hidden; touch-action: none; }
+#game { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+#game .ejs_virtualGamepad_open, #game .ejs_menu_bar, #game .ejs_loading_text { display: none !important; } /* 模擬器自己的按鈕都不用 */
+#shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 3; }
+#shot.last { image-rendering: pixelated; }
+#shot.cv { filter: brightness(.62); }
+.g-load { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; z-index: 5; background: rgba(159, 231, 255, .16); overflow: hidden; }
+.g-load::after { content: ""; position: absolute; inset: 0; background: var(--inv); box-shadow: 0 0 10px var(--holo); transform-origin: 0 0; transform: scaleX(var(--p, 0)); }
+.g-load.run::after { width: 34%; transform: none; animation: gload 1.1s linear infinite; }
+@keyframes gload { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+.g-note { position: absolute; left: 0; right: 0; bottom: 14px; z-index: 5; text-align: center; font-size: 15px; color: var(--text); text-shadow: 0 0 6px #000, 0 0 2px #000; }
+.g-hold { position: absolute; left: 50%; bottom: 12px; z-index: 5; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 5px 14px 5px 9px; background: var(--inv); color: var(--ink); font-size: 14px; font-weight: 700; white-space: nowrap; pointer-events: none; box-shadow: 0 0 18px rgba(159, 231, 255, .5); }
+.g-hold .ic { width: 20px; height: 20px; }
+.g-flash { position: absolute; inset: 0; z-index: 70; pointer-events: none; background: #dff6ff; opacity: 0; animation: gflash .34s ease-out; } /* 接著遊戲清單那道白光 */
+@keyframes gflash { from { opacity: .95; } to { opacity: 0; } }
+#quit { position: absolute; left: 14px; bottom: calc(var(--sab) + 14px); z-index: 30; min-width: 96px; min-height: 52px; }
+
+/* ================= 控制器 ================= */
+.ctl { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; touch-action: none; border-top: 1px solid rgba(159, 231, 255, .14);
+  background: radial-gradient(120% 80% at 30% 78%, #131d24, #080d11 68%); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.ctl[data-side="right"] { background-image: radial-gradient(120% 80% at 70% 78%, #131d24, #080d11 68%); }
+.ctl .sab { position: absolute; bottom: 0; width: 0; height: var(--sab); }
+.ctl .one, .ctl .classic, .ctl .trace, .ctl .pad { position: absolute; inset: 0; touch-action: none; }
+.ring { position: absolute; left: 0; top: 0; width: 104px; height: 104px; margin: -52px 0 0 -52px; border-radius: 50%; border: 1.5px solid var(--holo-3); pointer-events: none; will-change: transform; }
+.ring.home { transition: transform .28s ease-out; opacity: .75; }
+.ring.live { border-color: var(--holo); background: rgba(120, 210, 255, .07); }
+.ring.lock { opacity: 1; border-color: var(--inv); background: rgba(150, 235, 255, .16); box-shadow: 0 0 22px rgba(120, 215, 255, .35); }
+.ring i { position: absolute; width: 0; height: 0; border: 7px solid transparent; opacity: .4; }
+.ring i.up { left: 45px; top: 1px; border-bottom-color: var(--holo); border-top-width: 0; } .ring i.down { left: 45px; bottom: 1px; border-top-color: var(--holo); border-bottom-width: 0; }
+.ring i.left { top: 45px; left: 1px; border-right-color: var(--holo); border-left-width: 0; } .ring i.right { top: 45px; right: 1px; border-left-color: var(--holo); border-right-width: 0; }
+.ring i.on { opacity: 1; transform: scale(1.4); }
+.ring b { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: rgba(159, 231, 255, .2); border: 1px solid var(--holo-2); }
+.ring.live b { background: rgba(159, 231, 255, .45); }
+.pop { position: absolute; padding: 2px 10px; font-size: 15px; font-weight: 700; color: var(--ink); background: var(--inv); pointer-events: none; transform: translate(-50%, -50%); white-space: nowrap; animation: gpop .5s ease-out both; }
+@keyframes gpop { 0% { opacity: 0; margin-top: 10px; } 20% { opacity: 1; margin-top: 0; } 70% { opacity: 1; } 100% { opacity: 0; margin-top: -10px; } }
+.rip { position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 50%; border: 2px solid var(--holo); pointer-events: none; animation: grip .32s ease-out both; }
+@keyframes grip { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
+.rail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.rail polyline { fill: none; stroke: rgba(159, 231, 255, .13); stroke-width: 1.5; stroke-dasharray: 2 5; }
+/* 手勢說明：剛開始和停住的時候才看得清楚，玩起來就淡掉 */
+.legend { position: absolute; top: 10px; right: 14px; pointer-events: none; font-size: 13px; line-height: 1.65; display: grid; grid-template-columns: auto auto; column-gap: 9px; opacity: 0; transition: opacity .5s; }
+.ctl.hint .legend { opacity: 1; }
+.legend dt { color: var(--holo-2); text-align: right; } .legend dd { color: var(--text); }
+.legend dd b { display: inline-block; min-width: 1.2em; margin-right: 6px; font-weight: 800; color: var(--holo); }
+.ctl[data-side="right"] .legend { right: auto; left: 14px; }
+.k { position: absolute; width: var(--key); height: var(--key); margin: calc(var(--key) / -2) 0 0 calc(var(--key) / -2); display: flex; flex-direction: column; align-items: center; justify-content: center; background: url(pad/key.webp) center / 100% 100% no-repeat; color: #c3c9cd; touch-action: none; line-height: 1.12; }
+.k b { font-size: 21px; font-weight: 800; } .k b.w { font-size: 14px; } .k b.ww { font-size: 12px; } .k span { font-size: 12px; color: #aab4ba; white-space: nowrap; }
+.k.on { filter: brightness(1.5); transform: scale(.95); }
+.k.locked, .k.lit { filter: drop-shadow(0 0 9px rgba(120, 215, 255, .8)); } .k.locked b, .k.lit b, .k.locked span { color: var(--holo); }
+
+.trace { background: rgba(4, 8, 11, .5); }
+.trace p { position: absolute; left: 24px; right: 24px; top: 18px; font-size: 18px; font-weight: 700; line-height: 1.5; text-align: center; text-wrap: balance; color: var(--holo); }
+.trace .btn { position: absolute; left: 50%; top: 88px; width: 112px; margin-left: -56px; }
+.trace svg { pointer-events: none; position: absolute; inset: 0; width: 100%; height: 100%; }
+.trace polyline { fill: none; stroke: var(--holo); stroke-width: 12; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
+
+/* 兩手 */
+.classic .x, .cross { position: absolute; background: center / contain no-repeat; touch-action: none; }
+.classic .x.on { filter: brightness(1.6); transform: scale(.96); }
+.classic .pill { display: flex; align-items: center; justify-content: center; }
+.classic .pill b { font-size: 14px; font-weight: 800; color: #b9bfc3; }
+.classic .pill.lit { filter: drop-shadow(0 0 8px rgba(120, 215, 255, .8)); } .classic .pill.lit b { color: var(--holo); }
+.cross.up { transform: perspective(500px) rotateX(9deg); } .cross.down { transform: perspective(500px) rotateX(-9deg); } .cross.left { transform: perspective(500px) rotateY(-9deg); } .cross.right { transform: perspective(500px) rotateY(9deg); }
+
+/* 電腦：畫面放到最大，下面一條鍵盤說明 */
+body[data-side="keys"] .g-screen { width: min(100%, calc((100cqh - 72px) * 1.5)); }
+.keys { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0 16px; }
+.keys p { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; font-size: 14px; color: var(--holo-2); }
+.keys span { white-space: nowrap; }
+.keys kbd { display: inline-block; min-width: 24px; margin-right: 7px; padding: 2px 7px; border: 1px solid var(--holo-3); font: inherit; font-weight: 700; text-align: center; color: var(--text); }
+.keys small { margin-left: 5px; color: var(--text); }
+.keys .btn.lit { background: var(--inv); color: var(--ink); }
+
+/* ================= 選單 ================= */
+.sheet.gm h3 { margin-bottom: 4px; }
+.g-saved { font-size: 13px !important; margin-bottom: 4px; }
+.g-row { display: grid; grid-template-columns: 4.6em minmax(0, 1fr); align-items: center; gap: 10px; margin-top: 8px; font-size: 15px; color: var(--holo-2); }
+.g-row .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.g-row .seg button { min-width: 0; height: 48px; padding: 0 4px; text-align: center; }
+.g-row .seg button[aria-pressed="false"] { color: var(--text); }
+.g-more, .g-pair { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 9px; margin-top: 12px; }
+.g-more .btn { min-height: 48px; padding: 0 6px; font-size: 15px; }
+.g-pair .btn { min-height: 56px; font-size: 17px; }
+[data-side="right"] .g-pair { direction: rtl; } [data-side="right"] .g-pair > * { direction: ltr; } /* 「繼續玩」放在拇指伸出去剛好碰到的那一半，「離開」靠掌心，比較不會誤按 */
+.g-slot { display: flex; align-items: center; gap: 10px; min-height: 68px; border-top: 1px solid rgba(159, 231, 255, .12); }
+.g-slot .pic { flex: none; width: 84px; height: 56px; background: #0a1b24; border: 1px solid var(--holo-line); overflow: hidden; }
+.g-slot .pic img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; display: block; }
+.g-slot .tx { flex: 1; min-width: 0; } .g-slot .tx b { display: block; font-size: 16px; } .g-slot .tx small { font-size: 13px; color: var(--holo-2); }
+.g-slot .btn { min-width: 52px; min-height: 48px; } .g-slot .btn:disabled { opacity: .35; }
+.g-keys { max-height: 52cqh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.g-key { width: 100%; min-height: 50px; display: flex; align-items: center; gap: 10px; border-top: 1px solid rgba(159, 231, 255, .12); text-align: left; font-size: 15px; }
+.g-key span { flex: 1; color: var(--holo-2); } .g-key b { font-size: 17px; } .g-key small { font-size: 13px; color: var(--holo-2); } .g-key em { font-style: normal; font-size: 12px; color: var(--amber); }
+.g-key:active { background: var(--inv); } .g-key:active * { color: var(--ink); }
+.g-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 8px 0 6px; }
+.g-grid .btn { flex-direction: column; gap: 0; min-height: 60px; padding: 4px; line-height: 1.25; } .g-grid small { font-size: 12px; white-space: nowrap; }
+
+/* 橫拿：畫面放一邊，控制器放拇指那一邊 */
+@media (orientation: landscape) and (max-height: 520px) {
+  body:not([data-side="keys"]) .app.gba { flex-direction: row-reverse; padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); }
+  body[data-side="right"] .app.gba { flex-direction: row; }
+  .g-screen { width: auto; height: 100%; max-width: 66cqw; margin: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .g-flash, .pop { animation: none; } }
