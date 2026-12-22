@@ -10,7 +10,22 @@
        iOS 網頁 App 模式鎖定後音樂容易停（cairn/PLAN.md D3），也會用 start_url 開出沒有鑰匙的空殼 -->
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=3">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=3">
-  <link rel="stylesheet" href="app.css?v=2612222115">
+  <script>
+    // 只要有一支程式沒抓到，整頁就是空的（GitHub 偶爾會回 503）：自己重開兩次，還是不行才放一顆按鈕
+    const LOST = 'mypocket.lost' + location.pathname;
+    function lost() {
+      if (lost.on) return;
+      lost.on = true;
+      const n = +sessionStorage.getItem(LOST) || 0;
+      if (n < 2) { sessionStorage.setItem(LOST, n + 1); setTimeout(() => location.reload(), 600 * (n + 1)); return; }
+      const b = document.createElement('button');
+      b.className = 'btn'; b.textContent = '沒載完整，點一下重試'; b.onclick = () => location.reload();
+      b.style.cssText = 'position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);white-space:nowrap;z-index:999';
+      (document.body || document.documentElement).append(b);
+    }
+    addEventListener('load', () => { if (!lost.on) sessionStorage.removeItem(LOST); });
+  </script>
+  <link rel="stylesheet" href="app.css?v=2612222132" onerror="lost()">
 </head>
 <body>
   <div class="app" id="app" data-view="home">
@@ -48,6 +63,6 @@
   <audio id="audio" preload="auto" playsinline></audio>
 
   <script src="./config.js?v=1797775292"></script>
-  <script type="module" src="./app.js?v=2612222115"></script>
+  <script type="module" src="./app.js?v=2612222132" onerror="lost()"></script>
 </body>
 </html>

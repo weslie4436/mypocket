@@ -8,8 +8,23 @@
        外殼這三支是口袋自己的：index.html、app.js、app.css。
        home-model、icons、nav、radar、vault-home、mock-home 和 F:\SmartHome\web 一模一樣，那邊更新可以整支換過來。
        家裡服務、鑰匙（localStorage smarthome.key，同網域共用）、隧道都還是 SmartHome 的。 -->
-  <link rel="stylesheet" href="../app.css?v=2612222115">
-  <link rel="stylesheet" href="./app.css?v=2612222115">
+  <script>
+    // 只要有一支程式沒抓到，整頁就是空的（GitHub 偶爾會回 503）：自己重開兩次，還是不行才放一顆按鈕
+    const LOST = 'mypocket.lost' + location.pathname;
+    function lost() {
+      if (lost.on) return;
+      lost.on = true;
+      const n = +sessionStorage.getItem(LOST) || 0;
+      if (n < 2) { sessionStorage.setItem(LOST, n + 1); setTimeout(() => location.reload(), 600 * (n + 1)); return; }
+      const b = document.createElement('button');
+      b.className = 'btn'; b.textContent = '沒載完整，點一下重試'; b.onclick = () => location.reload();
+      b.style.cssText = 'position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);white-space:nowrap;z-index:999';
+      (document.body || document.documentElement).append(b);
+    }
+    addEventListener('load', () => { if (!lost.on) sessionStorage.removeItem(LOST); });
+  </script>
+  <link rel="stylesheet" href="../app.css?v=2612222132" onerror="lost()">
+  <link rel="stylesheet" href="./app.css?v=2612222132" onerror="lost()">
 </head>
 <body>
   <p class="link" id="link" role="status" hidden></p>
@@ -66,6 +81,6 @@
 
   <!-- 隧道網址直接讀 SmartHome 門面的 config.js，不複製一份 -->
   <script src="https://weslie4436.github.io/smarthome/config.js"></script>
-  <script type="module" src="./app.js?v=2612222115"></script>
+  <script type="module" src="./app.js?v=2612222132" onerror="lost()"></script>
 </body>
 </html>

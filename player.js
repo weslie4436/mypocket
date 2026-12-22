@@ -7,8 +7,8 @@
 // - 從哪張唱片點的，就照那張往下播（from＝來源）；自己插播的排在它前面。
 // - 播放模式一顆鍵輪流切：順序循環 → 單曲循環 → 隨機循環。換一張唱片時單曲循環自動解除。
 // - 隨機循環整輪播完再打亂一次；播超過 3 秒按上一首回到開頭。
-import { vault } from './vault.js?v=2612222115';
-import { crate, variety, freshStart, radio } from './crate.js?v=2612222115';
+import { vault } from './vault.js?v=2612222132';
+import { crate, variety, freshStart, radio } from './crate.js?v=2612222132';
 
 const STORE = 'mypocket.player';
 const COUNT_SEC = 30; // 聽超過這麼久才算聽過一次

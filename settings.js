@@ -1,9 +1,9 @@
 // 設定：操作（哪一手拿、動態背景）、聲音、連線、進階（鑰匙、加到主畫面、自我檢查、版本）。
-import { sfx } from './sfx.js?v=2612222115';
-import { esc, toast, hashParams } from './ui.js?v=2612222115';
-import { vault } from './vault.js?v=2612222115';
-import { library } from './library.js?v=2612222115';
-import { particles, LEVELS } from './particles.js?v=2612222115';
+import { sfx } from './sfx.js?v=2612222132';
+import { esc, toast, hashParams } from './ui.js?v=2612222132';
+import { vault } from './vault.js?v=2612222132';
+import { library } from './library.js?v=2612222132';
+import { particles, LEVELS } from './particles.js?v=2612222132';
 
 const HANDS = [['left', '左手'], ['right', '右手']];
 const hand = () => (localStorage.getItem('mypocket.hand') === 'right' ? 'right' : 'left');
