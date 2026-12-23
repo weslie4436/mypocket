@@ -3,14 +3,15 @@
 //   兩手：十字鍵、A／B、L／R、SELECT／START 的老排法，按鍵圖用原本那一套。
 //   鍵盤（電腦）：遊戲畫面放到最大，下面只留一條說明。鍵盤和手把是模擬器內建的對應。
 // 手勢怎麼變成按鍵在 one_hand.js，每款遊戲放哪些鍵在 gba_keys.js；這裡只管排位置和畫面回饋。
-import { createOneHand, createKeys, createCross } from './one_hand.js?v=2612230031';
-import { KEYS } from './gba_keys.js?v=2612230031';
+import { createOneHand, createKeys, createCross } from './one_hand.js?v=2612230933';
+import { KEYS } from './gba_keys.js?v=2612230933';
 
 const SIZE = { s: 58, m: 66, l: 76 }, SCALE = { s: 0.88, m: 1, l: 1.1 };
 const POPS = 6; // 每個動作的名字只在前幾次跳出來，學會了就不吵
 
 // out(鍵, 按下)：送進遊戲。tap('menu' | 'ff')：選單、快轉。sound(種類)：按鍵音。traced(弧)：用拇指畫好一道弧
-export function createPad({ host, out, tap, sound, traced }) {
+// stale()：放開那一下沒送到、靠保險收掉的時候叫（記下來查原因）
+export function createPad({ host, out, tap, sound, traced, stale = () => {} }) {
   host.innerHTML = `<div class="one"><div class="pad"><div class="ring home"><i class="up"></i><i class="down"></i><i class="left"></i><i class="right"></i><b></b></div></div>
       <svg class="rail" aria-hidden="true"><polyline></polyline></svg><dl class="legend"></dl><div class="arc"></div></div>
     <div class="classic" hidden></div><div class="keys" hidden></div>
@@ -239,6 +240,12 @@ export function createPad({ host, out, tap, sound, traced }) {
   }
   new ResizeObserver(layout).observe(host);
   addEventListener('blur', release);
+  // 保險：螢幕上一根手指都沒有了，就不可能還有鍵被手指按著。
+  // iPhone 偶爾不送「放開」（系統手勢、畫面剛換過），沒有這道那顆鍵會一直按著，之後的手指還會被當成第二根
+  const sweep = () => { const had = [one.drop(), keysOne.drop(), keysTwo.drop(), cross?.drop(), small?.drop()]; if (had.some(Boolean)) stale(); };
+  const lifted = (e) => { if (!e.touches.length) setTimeout(sweep, 0); };
+  addEventListener('touchend', lifted, true); addEventListener('touchcancel', lifted, true);
+  addEventListener('pointerdown', (e) => { if (e.isPrimary) sweep(); }, true); // 新的第一根手指：之前的一定都不在了
   return {
     release, startTrace,
     // 換遊戲、換手、換大小都走這裡

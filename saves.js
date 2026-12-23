@@ -4,7 +4,7 @@
 //   prev   被蓋掉之前的 auto：重新開始、讀了別格、家裡有更新的存檔時留一手
 //   s1 s2  手動讀取點
 //   state  舊版只有一格的即時存檔，只讀不寫
-import { vault } from './vault.js?v=2612230031';
+import { vault } from './vault.js?v=2612230933';
 
 const memory = new Map(); // 無痕模式之類不給存的時候，至少這次玩的時候還在
 let opening;
@@ -17,7 +17,12 @@ const open = () => (opening ??= new Promise((ok, no) => {
 }));
 async function run(mode, fn) {
   const t = (await open()).transaction('rec', mode), r = fn(t.objectStore('rec'));
-  return new Promise((ok, no) => { t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error); });
+  return new Promise((ok, no) => {
+    // 別的頁面凍住時可能握著資料庫不放：不能永遠等下去
+    const late = setTimeout(() => no(Object.assign(new Error('手機裡的存檔沒有回應'), { late: true })), 5000);
+    t.oncomplete = () => { clearTimeout(late); ok(r.result); };
+    t.onerror = t.onabort = () => { clearTimeout(late); no(t.error); };
+  });
 }
 export async function sha1(buf) {
   const h = await crypto.subtle.digest('SHA-1', buf);
@@ -54,7 +59,7 @@ export const saves = {
   async get(id, kind) {
     const k = `${id}/${kind}`;
     if (memory.has(k)) return memory.get(k);
-    try { return (await run('readonly', (s) => s.get(k))) || null; } catch { return null; }
+    try { return (await run('readonly', (s) => s.get(k))) || null; } catch (e) { if (e.late) throw e; return null; } // 讀不到不能當成沒有：會拿舊存檔蓋掉新的
   },
   async put(id, kind, rec) {
     const k = `${id}/${kind}`;

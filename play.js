@@ -2,14 +2,15 @@
 // 進來：停在上次離開的那一格，手指一碰就繼續；第一次玩就直接開機。
 // 離開、切到別的 App、鎖定手機：自動記住當下的畫面。先存這台，再傳回家（saves.js）。
 // 遊戲裡自己存的檔以家裡為準（D6）；兩邊都變過才問要用哪一份。
-import { $, esc, sheet, ask, toast, wait, hashParams } from './ui.js?v=2612230031';
-import './no_zoom.js?v=2612230031';
-import { vault } from './vault.js?v=2612230031';
-import { covers } from './covers.js?v=2612230031';
-import { ICON } from './icons.js?v=2612230031';
-import { saves, sha1, zip, canZip, stateOf } from './saves.js?v=2612230031';
-import { KEYS, keysFor, gestures, codeOf } from './gba_keys.js?v=2612230031';
-import { createPad } from './gba_pad.js?v=2612230031';
+import { $, esc, sheet, ask, toast, wait, hashParams } from './ui.js?v=2612230933';
+import './no_zoom.js?v=2612230933';
+import { vault } from './vault.js?v=2612230933';
+import { covers } from './covers.js?v=2612230933';
+import { ICON } from './icons.js?v=2612230933';
+import { saves, sha1, zip, canZip, stateOf } from './saves.js?v=2612230933';
+import { KEYS, keysFor, gestures, codeOf } from './gba_keys.js?v=2612230933';
+import { createPad } from './gba_pad.js?v=2612230933';
+import { note as trace } from './diag.js?v=2612230933';
 
 const EJS = { b: 0, select: 2, start: 3, up: 4, down: 5, left: 6, right: 7, a: 8, l: 10, r: 11 };
 const DIRS = new Set(['up', 'down', 'left', 'right']);
@@ -17,6 +18,7 @@ const emu = () => window.EJS_emulator;
 const gm = () => emu().gameManager;
 const id = hashParams().get('id') || '';
 const keyOnUrl = hashParams().get('k');
+sessionStorage.setItem('mypocket.played', '1'); // 不管怎麼退回去，口袋看到就把這一頁整個丟掉
 const homeUrl = `./#v=games${keyOnUrl ? `&k=${encodeURIComponent(keyOnUrl)}` : ''}`;
 const game = (() => { try { return JSON.parse(localStorage.getItem('mypocket.games') || '{}').games?.find((g) => g.id === id) || {}; } catch { return {}; } })(); // 清單那頁剛拿過
 const when = (ms) => { const d = new Date(ms), n = new Date(), hm = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; return d.toDateString() === n.toDateString() ? `今天 ${hm}` : `${d.getMonth() + 1}/${d.getDate()} ${hm}`; };
@@ -68,6 +70,7 @@ const pad = createPad({
   },
   tap(what) { if (what === 'menu') openMenu(); else if (phase === 'play') setSpeed(speed === 3 ? 1 : 3); },
   traced(arcs) { pref.arcs = arcs; keep(); },
+  stale() { trace('補放按鍵', mode()); },
 });
 const showPad = () => { document.body.dataset.side = { right: 'right', keys: 'keys' }[mode()] || 'left'; pad.show({ mode: mode(), size: pref.size, arcs: pref.arcs, game: keysFor(code, mine) }); };
 showPad();
@@ -107,7 +110,7 @@ const grab = () => new Promise((done) => {
   onDraw = () => { clearTimeout(end); try { smallCtx.drawImage(emu().canvas, 0, 0, 480, 320); hasSmall = true; } catch { /* 用上一張 */ } done(); };
 });
 setInterval(() => { if (phase === 'play' && !document.hidden) grab(); }, 2000);
-const jpeg = async () => { if (!hasSmall) return null; const b = await new Promise((r) => small.toBlob(r, 'image/jpeg', 0.82)); return b ? new Uint8Array(await b.arrayBuffer()) : null; };
+const jpeg = async () => { if (!hasSmall) return null; const b = await new Promise((r) => small.toBlob(r, 'image/jpeg', 0.82)); return b ? new Uint8Array(await b.arrayBuffer().catch(() => new ArrayBuffer(0))) : null; }; // 小圖讀不出來也要把畫面記下來
 const urls = [];
 const urlOf = (bytes) => { const u = URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' })); urls.push(u); return u; };
 function cover(rec) { // 還沒好之前先看到的：上次的畫面，沒有就用封面
@@ -126,6 +129,7 @@ leaveBtn.onclick = () => exit();
 async function stuck(text, retry = true) {
   clearTimeout(slow);
   bar.hidden = true;
+  trace('打不開', text);
   const v = await ask('打不開', esc(text), [retry && { label: '再試一次', primary: true, value: 'again' }, { label: '離開', value: 'leave' }].filter(Boolean));
   if (v === 'again') location.reload(); else exit();
 }
@@ -261,6 +265,7 @@ async function askHome() {
 }
 async function main() {
   if (!id) return stuck('沒有指定遊戲', false);
+  trace('開', id);
   document.title = game.name || 'GBA';
   progress(null);
   [sram, auto] = await Promise.all([saves.get(id, 'sram'), saves.get(id, 'auto')]);
@@ -268,6 +273,7 @@ async function main() {
   const home = askHome();
   if (!vault.key && !sram) return stuck('還沒有入口鑰匙，請從口袋的入口網址打開一次', false);
   const rom = await romReady();
+  trace('遊戲檔好了');
   romSha = rom.sha;
   code = await codeOf(rom.blob);
   localStorage.setItem(`mypocket.gba.code.${id}`, code);
@@ -312,16 +318,18 @@ function launch(blob, home) {
   window.EJS_onGameStart = () => begin(home, legacy).catch((e) => { console.error(e); reveal(); phase = 'play'; });
   setTimeout(() => { if (!emu()?.started) stuck('模擬器沒有打開'); }, 40000);
   const s = document.createElement('script');
-  s.src = './ejs/loader.js?v=2612230031';
+  s.src = './ejs/loader.js?v=2612230933';
   document.body.appendChild(s);
 }
 
 async function begin(home, legacy) {
+  if (gone) return;
   const e = emu(), m = gm(), path = m.getSaveFilePath();
+  trace('模擬器開了');
   if (sram || auto || legacy) e.pause(); // 要接哪裡還沒決定，先別讓開機畫面跑下去
   e.toggleVirtualGamepad?.(false);
   watchDraw();
-  e.canvas.addEventListener('webglcontextlost', () => { lost = true; if (!document.hidden) again(); });
+  e.canvas.addEventListener('webglcontextlost', () => { if (gone) return; trace('畫面被收走'); lost = true; if (!document.hidden) again(); });
   const onDisk = m.FS.analyzePath(path).exists ? new Uint8Array(m.FS.readFile(path)) : null, diskSha = onDisk ? await sha1(onDisk) : '';
   if (!sram && legacy && onDisk) { // 上一版的存檔：接過來用
     const o = read(`mypocket.sync.${id}`, { base: 0, pending: false, sha: '' });
@@ -362,6 +370,7 @@ async function begin(home, legacy) {
     setTimeout(() => pad.hint(false), 9000);
     setTimeout(() => { if (audio.some((c) => c.state === 'suspended')) toast('碰一下就有聲音'); }, 900);
   }
+  trace('好了', mode());
   sendAll();
 }
 
@@ -404,6 +413,7 @@ document.addEventListener('touchstart', (e) => { if (e.cancelable && !e.target.c
 
 document.addEventListener('visibilitychange', async () => {
   if (document.hidden) {
+    trace('切走');
     if (phase !== 'play' && phase !== 'menu') return;
     const p = capture();
     if (phase === 'play') { pause(); hold(); }
@@ -411,10 +421,24 @@ document.addEventListener('visibilitychange', async () => {
     sendAll();
   } else if (lost) again();
 });
-addEventListener('pagehide', () => { if (!dead) { capture(); dead = true; } });
-addEventListener('beforeunload', () => { if (!dead) { capture(); dead = true; } }); // 模擬器自己會在這時候重開機收尾，要搶在它前面記
+addEventListener('pagehide', (e) => { if (!dead) { trace('滑走'); capture().catch(() => {}); dead = true; } if (e.persisted) unload(); });
+addEventListener('beforeunload', () => { if (!dead) { capture().catch(() => {}); dead = true; } }); // 模擬器自己會在這時候重開機收尾，要搶在它前面記
 addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 addEventListener('hashchange', () => location.reload()); // 同一頁換了一款遊戲的網址
+addEventListener('error', (e) => { if (!gone) trace('錯', e.message); });
+addEventListener('unhandledrejection', (e) => { if (!gone) trace('錯', e.reason?.message || e.reason); });
+
+// 離開這一頁時把模擬器整個收掉。iPhone 會把整頁凍起來留在背後，繪圖、聲音、資料庫都還佔著，下一款遊戲就容易卡死
+let gone = false;
+function unload() {
+  if (gone) return;
+  gone = dead = true;
+  const e = emu();
+  if (!e) return;
+  try { pad.release(); e.gameManager?.toggleMainLoop(0); } catch { /* 還沒開好 */ }
+  for (const c of audio) c.close().catch(() => {});
+  try { (e.canvas.getContext('webgl2') || e.canvas.getContext('webgl'))?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* 沒有就算了 */ }
+}
 
 let leaving = false;
 async function leave() {
@@ -422,11 +446,12 @@ async function leave() {
   leaving = true;
   pause();
   document.body.classList.add('leaving');
-  await Promise.race([capture(), wait(1800)]);
+  await Promise.race([capture().catch(() => {}), wait(1800)]);
+  trace('離開');
   exit();
 }
 function exit() {
-  dead = true;
+  unload();
   if (sessionStorage.getItem('mypocket.wall') === '1' && history.length > 1) { sessionStorage.removeItem('mypocket.wall'); history.back(); setTimeout(() => location.replace(homeUrl), 1200); } else location.replace(homeUrl);
 }
 
@@ -470,7 +495,7 @@ function mainPage() {
     else if (go === 'restart') {
       page = null;
       if (await ask('重新開始？', '回到開機畫面。現在的畫面會留在「讀取點」裡。', [{ label: '重新開始', primary: true, value: 1 }, { label: '取消', value: 0 }])) { await capture('prev'); held = null; gm().restart(); resume(); } else mainPage();
-    } else if (set === 'mode') { mine.mode = pref.mode = v; keep(); showPad(); mainPage(); }
+    } else if (set === 'mode') { mine.mode = pref.mode = v; keep(); trace('換手', v); showPad(); mainPage(); }
     else if (set === 'size') { pref.size = v; keep(); showPad(); press(b); }
     else if (set === 'speed') { setSpeed(+v); press(b); }
     else if (set === 'sound') { pref.sound = v === 'on'; keep(); press(b); blip('key'); }

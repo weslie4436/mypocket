@@ -240,8 +240,15 @@ export function createOneHand({ pad, out, fx = () => {}, profile = {} }) {
     for (const k of [...count.keys()]) { count.delete(k); out(k, false); }
     fx({ t: 'end' });
   }
+  // 手指其實已經不在螢幕上（放開那一下沒送到）：當成取消。回傳有沒有東西要收
+  function drop() {
+    const had = !!F || extra.size > 0;
+    for (const id of [...extra.keys()]) up({ pointerId: id }, true);
+    if (F) up({ pointerId: F.id, timeStamp: performance.now() }, true);
+    return had;
+  }
   return {
-    press, release, pulse, releaseAll,
+    press, release, pulse, releaseAll, drop,
     get profile() { return P; },
     set(p) { releaseAll(); P = { ...BASE, ...p }; },
     tune(p) { Object.assign(P, p); },
@@ -307,8 +314,9 @@ export function createKeys({ root, press, release, fx = () => {}, lockMs = 480 }
   root.addEventListener('touchstart', stop, { passive: false });
   addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   const releaseAll = () => { for (const f of fingers.values()) leave(f); fingers.clear(); for (const k of [...locks.keys()]) unlock(k); };
+  const drop = () => { const had = fingers.size > 0; for (const f of fingers.values()) leave(f); fingers.clear(); return had; }; // 鎖住的鍵不算
   return {
-    releaseAll,
+    releaseAll, drop,
     destroy() {
       releaseAll();
       root.removeEventListener('pointerdown', down); root.removeEventListener('contextmenu', menu); root.removeEventListener('touchstart', stop);
@@ -336,5 +344,6 @@ export function createCross({ el, press, release, fx = () => {}, dead = 0.16 }) 
   for (const k in ev) el.addEventListener(k, ev[k]);
   el.addEventListener('touchstart', stop, { passive: false });
   const releaseAll = () => { id = null; set(new Set()); };
-  return { releaseAll, destroy() { releaseAll(); for (const k in ev) el.removeEventListener(k, ev[k]); el.removeEventListener('touchstart', stop); } };
+  const drop = () => { const had = id !== null; if (had) releaseAll(); return had; };
+  return { releaseAll, drop, destroy() { releaseAll(); for (const k in ev) el.removeEventListener(k, ev[k]); el.removeEventListener('touchstart', stop); } };
 }

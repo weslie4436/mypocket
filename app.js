@@ -1,23 +1,24 @@
 // 口袋門面外殼：換頁（網址 # 的 v＝畫面）、最下面一列（返回、分頁）、播放條、連線提示。
 // 整個門面是單頁：離開音樂頁歌不能停，所以只有進遊戲（play.html）才整頁跳轉。
-import { $, toast, go, goBack, setNav, hashParams, closeSheet, sheetOpen } from './ui.js?v=2612230031';
-import './no_zoom.js?v=2612230031';
-import { sfx } from './sfx.js?v=2612230031';
-import { vault, startPing } from './vault.js?v=2612230031';
-import { player } from './player.js?v=2612230031';
-import { crate } from './crate.js?v=2612230031';
-import { library } from './library.js?v=2612230031';
-import { saves } from './saves.js?v=2612230031';
-import { covers } from './covers.js?v=2612230031';
-import { particles } from './particles.js?v=2612230031';
-import { ICON } from './icons.js?v=2612230031';
-import * as home from './home.js?v=2612230031';
-import * as music from './music.js?v=2612230031';
-import * as games from './games.js?v=2612230031';
-import * as settings from './settings.js?v=2612230031';
-import * as books from './books.js?v=2612230031';
-import * as reader from './reader.js?v=2612230031';
-import * as videos from './videos.js?v=2612230031';
+import { $, toast, go, goBack, setNav, hashParams, closeSheet, sheetOpen } from './ui.js?v=2612230933';
+import './no_zoom.js?v=2612230933';
+import { sfx } from './sfx.js?v=2612230933';
+import { vault, startPing } from './vault.js?v=2612230933';
+import { player } from './player.js?v=2612230933';
+import { crate } from './crate.js?v=2612230933';
+import { library } from './library.js?v=2612230933';
+import { saves } from './saves.js?v=2612230933';
+import { covers } from './covers.js?v=2612230933';
+import { particles } from './particles.js?v=2612230933';
+import { trail } from './diag.js?v=2612230933';
+import { ICON } from './icons.js?v=2612230933';
+import * as home from './home.js?v=2612230933';
+import * as music from './music.js?v=2612230933';
+import * as games from './games.js?v=2612230933';
+import * as settings from './settings.js?v=2612230933';
+import * as books from './books.js?v=2612230933';
+import * as reader from './reader.js?v=2612230933';
+import * as videos from './videos.js?v=2612230933';
 
 // mount(el, {slot, params, first}) 回傳離開時要叫的函式，或 {update(params), unmount}：同一頁只換參數時叫 update，不重畫
 const VIEWS = {
@@ -135,6 +136,7 @@ vault.onChange(() => {
   if (vault.online && wasOnline !== true) { // 一連上就把清單、票備好
     vault.ensureTicket().catch(() => {});
     ['music', 'games', 'books', 'videos'].forEach((k) => library.load(k));
+    sendTrail();
   }
   wasOnline = vault.online;
 });
@@ -206,6 +208,28 @@ library.on(async (k) => {
   if (await saves.flush()) library.load('games');
 });
 
+// ---------- 從遊戲頁回來 ----------
+// 遊戲頁退回來之後還凍在「下一頁」裡佔著記憶體：多記一筆再退回來，瀏覽器就會把它丟掉
+function dropGame() {
+  if (sessionStorage.getItem('mypocket.played') !== '1') return;
+  sessionStorage.removeItem('mypocket.played');
+  history.pushState(history.state, '', location.href);
+  history.back();
+}
+dropGame();
+window.addEventListener('pageshow', (e) => { if (e.persisted) { dropGame(); sendTrail(); } });
+
+// 遊戲的足跡帶回家（有新的才送）
+async function sendTrail() {
+  const t = trail(), last = String(t.at(-1)?.[0] || '');
+  if (!last || !vault.key || vault.online === false || localStorage.getItem('mypocket.diagSent') === last) return;
+  try {
+    const home = await vault.api('/api/state');
+    await vault.api('/api/state', { method: 'PUT', body: { ...(home.data || {}), diag: t } });
+    localStorage.setItem('mypocket.diagSent', last);
+  } catch { /* 下次再送 */ }
+}
+
 // ---------- 開機 ----------
 player.restoreLocal();
 shelve();
@@ -237,4 +261,4 @@ window.addEventListener('pageshow', (e) => { if (e.persisted) checkUpdate(); });
 
 window.__pocket = { player, crate, particles, library, vault, go }; // 測試用
 // ?selftest：自動測音樂流程（cairn/PLAN.md 階段 2 驗收）
-if (new URLSearchParams(location.search).has('selftest')) import('./selftest.js?v=2612230031').then((m) => m.run());
+if (new URLSearchParams(location.search).has('selftest')) import('./selftest.js?v=2612230933').then((m) => m.run());

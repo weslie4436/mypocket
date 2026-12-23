@@ -1,5 +1,5 @@
 // 曲庫、遊戲庫、書庫、片庫：先用這台裝置上的快取馬上畫出來，再向家裡要新的（version 沒變就不動）。
-import { vault } from './vault.js?v=2612230031';
+import { vault } from './vault.js?v=2612230933';
 
 const listeners = new Set();
 function cached(key) { try { const d = JSON.parse(localStorage.getItem(key) || 'null'); return d?.version ? d : null; } catch { return null; } }

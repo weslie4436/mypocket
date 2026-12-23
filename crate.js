@@ -2,7 +2,7 @@
 // - 唱片＝專輯、單曲、自己的歌單，加上自動整理的幾張（隨機聽、最近加入、常聽、喜歡的歌、背景樂）。
 // - 架上的順序照「最近放過 → 最近加入」，不照檔名：不然排第一的永遠是同一首。
 // - 喜歡、歌單、聽過幾次、最近放過哪張：先記在這台，再跟播放位置一起存回家（player.js 的 saveHome）。
-import { library } from './library.js?v=2612230031';
+import { library } from './library.js?v=2612230933';
 
 const STORE = 'mypocket.crate';
 const SEEN = 'mypocket.seen'; // 第一次看到這首歌的時間（家裡沒給加入時間時用）
